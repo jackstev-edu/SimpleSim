@@ -313,7 +313,8 @@ def test_handoff_without_ansys_is_an_error_event_not_a_crash(make, tmp_path):
     events = list(post(api, "send", {"text": "use ANSYS"})[1])
     assert types(events) == ["tool", "tool_result", "path", "text", "error", "done"]
     assert events[2]["path"] == "slow" and "Starting ANSYS" in events[3]["text"]
-    assert "ANSYS could not start" in events[4]["text"] and "ModuleNotFoundError" in events[4]["text"]
+    assert "ANSYS is not installed" in events[4]["text"] and "ModuleNotFoundError" in events[4]["text"]
+    assert "Upload the part again" in events[4]["text"] and "retry" not in events[4]["text"]  # a retry cannot help
     assert events[-1]["path"] is None  # the session reset itself; the next upload starts over
     assert list(post(api, "send", {"text": "hi"})[1])[0] == {"type": "error", "text": "Upload a part first."}
 

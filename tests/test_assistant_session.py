@@ -200,3 +200,13 @@ def test_first_turn_says_the_part_is_open(make, tmp_path):
     list(s.upload(_family_part(tmp_path)))
     first = s.client.sent[0]["input"][0]["content"]
     assert "already open" in first and "describe_setup" in first
+
+
+def test_conversation_saved_after_every_turn(make, tmp_path):
+    s, _ = make(resp(msg("I see an L-bracket.")), resp(msg("Where is it held?")))
+    list(s.upload(_family_part(tmp_path)))
+    saved = s.conversation.with_suffix(".md")
+    assert "I see an L-bracket." in saved.read_text(encoding="utf-8")  # on disk before the app is closed
+    list(s.send("bolted at the back"))
+    text = saved.read_text(encoding="utf-8")
+    assert "bolted at the back" in text and "Where is it held?" in text  # same file, now longer

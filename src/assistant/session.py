@@ -71,6 +71,7 @@ class AssistantSession:
         self.close()
         self.path, self.part_path = None, Path(path)
         self.front = FrontAgent(self._new_tools(), self.client, self.out_dir / "assistant")
+        self.conversation = self.out_dir / "assistant" / f"conversation-{datetime.now():%Y%m%d-%H%M%S-%f}"
         opened = self.front.call_tool("open_part", {"path": str(path)})
         if not opened.get("ok"):
             yield from self._handoff(opened.get("message") or "the fast search cannot read this file")
@@ -116,11 +117,15 @@ class AssistantSession:
     # ------------------------------------------------------------ internals
 
     def _front_turn(self, text: str) -> Iterator[dict]:
-        for ev in self.front.run(text):
-            if ev["type"] == "handoff":
-                yield from self._handoff(ev["reason"])
-                return
-            yield ev
+        front = self.front
+        try:
+            for ev in front.run(text):
+                if ev["type"] == "handoff":
+                    yield from self._handoff(ev["reason"])
+                    return
+                yield ev
+        finally:  # the conversation so far is on disk after every turn, however the app is closed later
+            front.log.save(self.conversation)
         part = self.front.tools.part
         if self.path is None and part is not None and part.family is not None:
             self.path = "fast"  # the user confirmed it is the known bracket
@@ -145,6 +150,11 @@ class AssistantSession:
             self.agent = self.make_agent(self.workbench, self.client)
         except Exception as e:  # noqa: BLE001 - no ANSYS, licence limit, unreadable file
             self.path, self.front, self.workbench, self.agent = None, None, None, None
+            if isinstance(e, ImportError):  # no ANSYS packages here: a retry can't help, so say what still works
+                yield {"type": "error", "text": f"ANSYS is not installed on this computer ({type(e).__name__}: {e}), so this "
+                                                f"request needs a computer with ANSYS ({reason}). Upload the part again and "
+                                                "keep to what the fast search supports, for example steel or aluminium."}
+                return
             yield {"type": "error", "text": f"ANSYS could not start ({type(e).__name__}: {e}). "
                                             "Upload the part again to retry."}
             return
