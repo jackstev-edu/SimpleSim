@@ -29,8 +29,8 @@ def build(target: Path, key: str) -> Path:
         raise SystemExit(f"Refusing: {target} is inside the repo, and the package holds the API key.")
     if not key.strip():
         raise SystemExit("Set OPENAI_API_KEY first: the package needs the key.")
-    if target.exists():
-        shutil.rmtree(target)
+    if target.exists():  # an earlier build can leave read-only folders, which Windows refuses to delete
+        shutil.rmtree(target, onexc=lambda fn, p, _e: (os.chmod(p, 0o777), fn(p)))
     (target / "app").mkdir(parents=True)
     tar = subprocess.run(["git", "archive", "HEAD"], cwd=REPO, check=True, capture_output=True).stdout
     with tarfile.open(fileobj=io.BytesIO(tar)) as t:
