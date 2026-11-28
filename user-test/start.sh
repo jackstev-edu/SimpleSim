@@ -15,7 +15,7 @@ fi
 if [ ! -x app/.venv/bin/python ]; then
   echo "Step 2/3: installing Python 3.12 and the packages (one time, a few minutes)..."
   uv venv --python 3.12 --python-preference only-managed app/.venv
-  uv pip install --python app/.venv/bin/python -r requirements-test.txt
+  uv pip install --only-binary :all: --python app/.venv/bin/python -r requirements-test.txt  # wheels only: no compiler needed
 fi
 
 if [ ! -s api_key.txt ]; then
@@ -30,4 +30,4 @@ echo "Step 3/3: starting the app. Your browser opens by itself."
 echo "Leave this window open while you test. To quit the app: click this window, then press Control + C."
 cd app
 trap - ERR
-.venv/bin/python launch_gui.py
+.venv/bin/python launch_gui.py || echo "THE APP STOPPED WITH AN ERROR. Please copy ALL the text in this window and send it to Yunus."
