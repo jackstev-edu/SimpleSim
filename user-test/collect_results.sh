@@ -11,6 +11,9 @@ for f in questionnaire*.docx questionnaire*.pages; do
   [ -e "$f" ] && cp "$f" send-back/ && found=1
 done
 [ "$found" = 1 ] || echo "Note: no questionnaire found next to this script. Attach it to your message yourself."
-zip -qr send-back.zip send-back
-echo "Done. Please send this file to Yunus:"
-echo "  $(pwd)/send-back.zip"
+if zip -qr send-back.zip send-back; then
+  echo "Done. Please send this file to Yunus:"
+  echo "  $(pwd)/send-back.zip"
+else
+  echo "Could not make the zip. In Finder, right-click the send-back folder, choose Compress, and send that zip to Yunus."
+fi
