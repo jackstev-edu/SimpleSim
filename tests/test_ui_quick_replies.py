@@ -90,6 +90,15 @@ def test_only_the_last_question_sentence_is_matched():
     assert say("Which safety factor, 1.5 or 2.5?") == ["Use 1.5", "Use 2.5"]
 
 
+def test_objective_choices_are_not_mistaken_for_a_safety_factor_limit():
+    question = ("What should the search optimize: lower mass, lower maximum stress, "
+                "lower maximum displacement, or higher safety factor?")
+    assert say(question) == [
+        "Minimize mass", "Reduce maximum stress", "Reduce maximum displacement", "Increase safety factor",
+    ]
+    assert say("What minimum safety factor should the search use to optimize mass?") == ["Use 1.5", "Use 2.0"]
+
+
 def test_setup_card_is_checked_before_the_safety_factor():
     assert say("Safety factor: 1.5. Does this setup with the safety factor look right?") == ["Yes, the setup is right", "No, something is off"]
     assert say("Is the setup card right?") == ["Yes, the setup is right", "No, something is off"]

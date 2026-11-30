@@ -134,7 +134,9 @@ A `text` event may carry an optional `options` list: short answers the user can 
 
 ## In the team GUI
 
-`src/ui/index.html` wires all of this into the **Agent** tab: a chat bar with the status line, **Upload part**, a message box, **Send**, **Stop**, **Reset** and a row of quick replies under the box (a click sends that text as an ordinary message). Messages and tool steps stream into the log, and a `run` in the `done` event goes through the page's contract checks and into Variations, Graphs and Recommendations. The bar only appears when `GET /api/assistant` answers, so a page served without the launcher looks as before. `tests/test_ui_assistant_chat.py` drives it in a browser with a fake model when `SIMPLESIM_CHROME` is set.
+The shared launcher puts the setup card above chat in **Agent**. The browser uploads the file once through PyDiscovery's upload route and uses its setup tools to fill and confirm the card. After confirmation, the first `POST /api/assistant/send` attaches the assistant to that same tool session. While a chat turn is streaming, the launcher rejects competing setup actions. The shared session uses the launcher's `--engine` and `--predictor`. The separate `--assistant-engine` setting applies when the assistant runs without a shared setup API.
+
+The standalone assistant API still accepts its upload route. With a shared setup, use the setup card's upload route. **Reset** clears the conversation and keeps the confirmed part available to start a new chat. Streamed results still populate Variations, Graphs, and Recommendations.
 
 ## What the fitted engine changes
 

@@ -250,7 +250,12 @@
   .achat input[type="text"]:disabled, .achat .pbtn:disabled { opacity: .45; }
   .quick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 5px; }
   .quick[hidden] { display: none; }
+  .msg .quick, .starter-goals { margin-top: 8px; }
+  .starter-goals { justify-content: center; }
   .quick .qbtn { background: #1a2a3a; border: 1px solid #3f86cf; color: #dbe9f8; border-radius: 12px; height: 24px; padding: 0 10px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .quick .dimension-reply { flex-basis: 100%; padding: 3px 0; }
+  .dimension-reply summary { cursor: pointer; color: #b9d7f4; }
+  .dimension-reply .dimension-options { display: grid; gap: 4px; max-height: 105px; overflow: auto; margin: 5px 0; }
   .quick .qbtn:hover:not(:disabled) { background: var(--sel); } .quick .qbtn:disabled { opacity: .45; cursor: default; }
   .msg.tool { font-size: 13px; line-height: 1.4; background: #1d1d1d; }
   .msg.tool details { margin-top: 3px; }
@@ -261,7 +266,20 @@
 
   /* Agent window tabs: Graphs and Recommendations */
   .apane { flex: 1; overflow: auto; min-height: 0; margin: 0 4px 4px; border: 1px solid #2f6fb5; background: #161616; padding: 8px 9px; user-select: text; }
-  .apane[hidden], .log[hidden] { display: none; }
+  .apane[hidden], .log[hidden], .study-setup[hidden] { display: none; }
+  .study-setup { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+  .study-setup:not(.shared) > summary { display: none; }
+  .study-setup.shared { flex: none; max-height: min(44vh, 350px); margin: 0 4px 4px; border: 1px solid #505050; overflow: auto; }
+  .study-setup.shared > summary { padding: 6px 9px; cursor: pointer; color: #b9d7f4; }
+  .study-setup.shared > .pyd { margin: 0; border: 0; }
+  .study-reopen { display: block; padding-left: 16px; color: var(--muted); font-size: 12px; }
+  .study-setup[open] .study-reopen { display: none; }
+  #astUploadLabel[hidden] { display: none; }
+  .study-setup.shared ~ .achat:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .study-setup.shared ~ .achat :is(.astatus, .quick) { grid-column: 1 / -1; }
+  .study-setup.shared ~ .achat #astText { grid-column: 1 / 3; width: 100%; min-width: 0; height: 34px; }
+  .study-setup.shared ~ .achat #astSend { grid-column: 3; height: 34px; }
+  .study-setup.shared ~ .achat #astReset { justify-self: start; }
   .apane p { margin: 0 0 6px; }
   .apane .goal { color: #f0efec; }
   .legend { display: flex; flex-wrap: wrap; gap: 3px 12px; color: #c3c2b7; font-size: 12px; margin-bottom: 8px; }
@@ -291,7 +309,9 @@
   .verdict .w { margin-top: 6px; padding: 3px 8px; border-left: 3px solid var(--amber); background: #33280d; color: var(--amber); font-size: 12.5px; }
   .chip.verdict-model { color: #a9cff3; } .chip.verdict-template { color: var(--fake); border-style: dashed; }
   .rec-card, .rec-more { margin: 8px 0; padding: 8px 10px; border: 1px solid #4b4b46; border-radius: 5px; }
-  .rec-card[data-rank="1"] { border-color: #639bd0; background: #202b35; }
+  .rec-card[data-rank="1"] { border-left: 3px solid #83b9ef; background: #202b35; }
+  .rec-card[data-rank="2"] { border-left: 3px solid #72c8bf; background: #1c2b2b; }
+  .rec-card[data-rank="3"] { border-left: 3px solid #ba9be1; background: #282336; }
   #recs summary { cursor: pointer; padding: 2px 0; }
   #recs summary:focus-visible { outline: 2px solid #8ac3ff; outline-offset: 3px; }
   .rec-card p { margin: 6px 0; }
@@ -346,6 +366,15 @@
   .pyd pre.card { margin: 4px 0; padding: 6px 8px; background: #1f1f1f; border-left: 3px solid #2f6fb5; font: 12px/1.4 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: #d6d5cf; }
   .pyd .perr { color: var(--red); margin: 4px 0; overflow-wrap: anywhere; }
   .pyd .pwork { color: var(--amber); }
+  #winAgent:not(.max):has(.study-setup.shared:not([hidden])) { bottom: auto; max-height: calc(100% - 16px); }
+  #winAgent:not(.max) .study-setup.shared:not([hidden]) + .log { flex: 0 1 auto; min-height: 42px; max-height: min(22vh, 170px); }
+  #winAgent:not(.max) .study-setup.shared:not([hidden]):not([open]) + .log { min-height: 72px; max-height: min(38vh, 290px); }
+  .setup-fields { display: grid; gap: 5px; margin: 6px 0; }
+  .setup-fields label { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(84px, 1fr); gap: 7px; align-items: center; }
+  .setup-fields input[type="number"], .setup-fields select { width: 100%; min-width: 0; }
+  .setup-fields input[readonly] { width: 100%; min-width: 0; color: #ccc; background: #141414; border: 1px solid #494949; padding: 3px 4px; }
+  .manual-study { margin: 8px 0; }
+  .manual-study summary { cursor: pointer; color: #b9d7f4; }
   .pyd .pname, .pyd .pok { color: #7ee08a; overflow-wrap: anywhere; }
 
   .statusbar { display: flex; gap: 14px; align-items: center; padding: 0 10px; background: var(--bar); color: #dcdcdc; font-size: 13px; white-space: nowrap; overflow: hidden; }
@@ -444,10 +473,14 @@
       <span class="sep"></span>
       <button class="btn-run" id="run" type="button">Run demo</button>
     </div>
+    <details class="study-setup" id="studySetup" open hidden>
+      <summary id="studySetupTitle">Part setup</summary>
+      <div class="apane pyd" id="pyd"></div>
+    </details>
     <div class="log" id="log" aria-live="polite"></div>
     <form class="achat" id="achat" hidden autocomplete="off" aria-label="Assistant chat">
       <span class="astatus" id="astStatus"></span>
-      <label class="pbtn" for="astFile" title="Upload a part for the assistant">Upload part</label><input type="file" id="astFile" accept=".dsco,.scdocx,.scdoc,.step,.stp" hidden>
+      <label class="pbtn" id="astUploadLabel" for="astFile" title="Upload a part for the assistant">Upload part</label><input type="file" id="astFile" accept=".dsco,.scdocx,.scdoc,.step,.stp" hidden>
       <input type="text" id="astText" placeholder="Tell the assistant how the part is held and loaded, and what to optimize" aria-label="Message to the assistant" disabled>
       <button type="submit" class="pbtn" id="astSend" disabled>Send</button>
       <button type="button" class="pbtn" id="astStop" disabled>Stop</button>
@@ -456,7 +489,6 @@
     </form>
     <div class="apane" id="graphs" hidden></div>
     <div class="apane" id="recs" hidden></div>
-    <div class="apane pyd" id="pyd" hidden></div>
   </section>
 
   <section class="win" id="winCompare" aria-label="Compare window" hidden>
@@ -610,7 +642,7 @@ const RIBBON = [
   { name: "Fidelity", items: [{ big: "Size Preview", icon: "sizeprev", nocar: true }, { stack: [{ t: "Global", icon: "global", car: true }, { t: "Local", icon: "local" }, { t: "Resolution", icon: "resolution" }] }] },
   { name: "Study", items: [{ big: "Simulation", icon: "study" }, { stack: [{ t: "Parameters", icon: "branch", car: true, tab: "parameters" }, { t: "Variations", icon: "variations", car: true, tab: "variations" }] }] },
   { name: "Display", items: [{ big: "Show", icon: "show" }] },
-  { name: "Transfer", items: [{ big: "Discovery", icon: "transfer", nocar: true }] },
+  { name: "Transfer", items: [{ big: "Mechanical", icon: "transfer", nocar: true }] },
 ];
 const STRUCT_MENU = [["Support", "support"], ["Force", "force"], ["Pressure", "gear"], ["Displacement", "gear"], ["Moment", "gear"], ["Mass", "gear"], ["Velocity", "gear"], ["Acceleration", "gear"], ["Bearing Load", "gear"], ["Bolt Preload", "gear"], ["Contact", "gear"], ["Joint", "gear"], ["Spring", "gear"]];
 function buildChrome() {
@@ -1131,6 +1163,7 @@ function outputsHtml(r) {
 }
 // Where a re-optimize can go: the live emulator when a part is confirmed there, or the assistant on its fast search.
 function reoptimizeTarget() {
+  if (PYD.shared && PYD.setupDirty) return "";
   const pyd = PYD.on && PYD.card?.state?.confirmed === true && !pydFamilyBlocker(PYD.card.state) && !PYD.busy;
   const ast = AST.on && AST.status?.available && AST.status.path === "fast" && AST.status.part && !AST.busy;
   if (S.origin === "assistant" && ast) return "assistant";
@@ -1237,9 +1270,23 @@ function fixtureMsg(m) {
 function renderChat() {
   const log = $("log");
   renderRecs(); // recommendations unlock once the last message is shown
-  const live = astNodes(); // the assistant's messages follow the fixture log and survive its re-renders
-  if (!S.msgs.length && !live.length) { log.replaceChildren(el("div", "empty", "No conversation loaded.")); return; }
-  log.replaceChildren(...S.msgs.slice(0, S.shown).map(fixtureMsg), ...live);
+  const live = astNodes();
+  const showDemo = !PYD.shared || (S.fixtureChat && !S.live);
+  const fixture = showDemo ? S.msgs.slice(0, S.shown).map(fixtureMsg) : [];
+  if (!fixture.length && !live.length) {
+    const hint = PYD.shared && !showDemo
+      ? (PYD.card?.state.confirmed ? "What would you like to optimize?" : "Confirm the part setup above to start chatting.")
+      : "No conversation loaded.";
+    const prompt = el("div", "empty", hint);
+    if (PYD.shared && !showDemo && PYD.card?.state.confirmed) {
+      const goals = el("div", "quick starter-goals");
+      fillQuick(goals, STARTER_GOALS, true);
+      prompt.append(goals);
+    }
+    log.replaceChildren(prompt);
+    return;
+  }
+  log.replaceChildren(...fixture, ...live);
   log.scrollTop = log.scrollHeight;
 }
 // Monitor values of the selected variation, where Discovery shows its result legend.
@@ -1428,11 +1475,16 @@ function problemText() {
   const sp = S.res.spec, dir = sp.objective.direction.charAt(0).toUpperCase() + sp.objective.direction.slice(1);
   return `${dir} ${GOAL_WORD[sp.objective.metric]} subject to ${sp.constraints.map((c) => `${SHORT_LABEL[c.metric].toLowerCase()} ${opSym(c.op)} ${metricText(c.metric, c.value)}`).join(" and ")}.`;
 }
+const showStudyResults = () => S.res && (!PYD.shared || S.live || S.fixtureChat);
+const noStudyResults = () => PYD.shared
+  ? '<div class="empty">Run an optimization to see results here.</div>'
+  : '<div class="empty">No result loaded.</div>';
+
 function renderGraphs() {
   const el = $("graphs");
   if (el.hidden) return;
   hideTip();
-  if (!S.res) { el.innerHTML = '<div class="empty">No result loaded.</div>'; return; }
+  if (!showStudyResults()) { el.innerHTML = noStudyResults(); return; }
   const sp = S.res.spec, rows = [S.baseRow, ...S.rows.filter((r) => r.show !== "none")];
   const bind = S.res.binding_constraint ? S.res.binding_constraint.split(" ")[0] : null;
   // Binding constraint first, then the other requirements, then monitors without a limit.
@@ -1560,7 +1612,7 @@ function mechanics(spec, bindMetric) {
 function renderRecs() {
   const el = $("recs");
   if (el.hidden) return;
-  if (!S.res) { el.innerHTML = '<div class="empty">No result loaded.</div>'; return; }
+  if (!showStudyResults()) { el.innerHTML = noStudyResults(); return; }
   if (S.shown < S.msgs.length) { el.innerHTML = '<div class="empty">Recommendations appear when the run finishes.</div>'; return; }
   const { res, pred } = S;
   el.innerHTML = verdictHtml() + recommendationOptions(res, pred) + recommendationStudyNotes(res, pred);
@@ -1588,8 +1640,10 @@ function verdictHtml() {
   return box.outerHTML; // built from nodes, so the text is never parsed as markup
 }
 function showATab(tab) {
+  if (tab === "pyd" && PYD.shared) tab = "chat";
   for (const b of document.querySelectorAll("#winAgent .wtabs .t")) b.setAttribute("aria-selected", String(b.dataset.atab === tab));
-  $("log").hidden = tab !== "chat"; $("graphs").hidden = tab !== "graphs"; $("recs").hidden = tab !== "recs"; $("pyd").hidden = tab !== "pyd";
+  $("log").hidden = tab !== "chat"; $("graphs").hidden = tab !== "graphs"; $("recs").hidden = tab !== "recs";
+  $("studySetup").hidden = !(PYD.shared ? tab === "chat" : tab === "pyd");
   $("achat").hidden = tab !== "chat" || !AST.on; // the chat bar belongs to the Agent tab, when the assistant API answers
   hideTip();
   if (tab === "graphs") renderGraphs();
@@ -1829,12 +1883,20 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("structM
 $("handle").addEventListener("click", () => showWin("winAgent", $("winAgent").hidden));
 $("chevL").addEventListener("click", () => { $("groups").scrollLeft -= 320; });
 $("chevR").addEventListener("click", () => { $("groups").scrollLeft += 320; });
-$("fixture").addEventListener("change", (e) => loadFixture(e.target.value));
+$("fixture").addEventListener("change", (e) => {
+  S.fixtureChat = Object.hasOwn(SUFFIX, e.target.value);
+  loadFixture(e.target.value);
+});
 $("files").addEventListener("change", (e) => loadPicked(e.target.files));
 $("run").addEventListener("click", runDemo);
 
 // Plays the chat one message per step and fills the table as the matching step runs.
 async function runDemo() {
+  S.fixtureChat = true;
+  if (!S.res && PYD.shared) {
+    $("fixture").value = "normal";
+    await loadFixture("normal");
+  }
   if (!S.res) return;
   const token = ++S.run;
   const wait = (ms) => new Promise((ok, stop) => setTimeout(() => token === S.run ? ok() : stop("cancelled"), ms));
@@ -1862,8 +1924,7 @@ async function runDemo() {
 // If the API is not there (page opened from disk, or served by anything else) the tab stays hidden.
 const PYD_API = "api/pydiscovery", PYD_LIVE = "pydiscovery_live";
 const PYD_NAMES = ["PyDiscovery study_spec", "PyDiscovery prediction", "PyDiscovery result"];
-const PYD = { on: false, engine: "", predictor: "", note: "", card: null, busy: "", error: "", last: null, saved: "",
-  slotFamily: "",
+const PYD = { on: false, setupDirty: false, engine: "", predictor: "", note: "", card: null, busy: "", error: "", last: null, saved: "",
   form: { force_n: 500, material: "structural_steel", min_sf: 1.5, max_disp_mm: 0.5, family: "l_bracket_v0" } };
 const PYD_FAMILY_LABEL = {
   l_bracket_v0: "L-bracket v0",
@@ -1891,15 +1952,16 @@ async function pydFetch(path, opts) {
 const pydTool = (name, args) => pydFetch("/tool/" + name, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args || {}) });
 // One request at a time: the pane's buttons disable, "Working..." shows, and every ok:false message is shown inline.
 async function pydRun(label, fn) {
-  if (PYD.busy) return null;
+  if (PYD.busy || (PYD.shared && AST.busy)) return null;
   PYD.busy = label; PYD.error = ""; renderPyd();
+  if (PYD.shared) renderAst();
   try {
     const data = await fn();
     if (isObj(data) && isObj(data.state)) PYD.card = { message: String(data.message || ""), state: data.state };
     if (isObj(data) && data.ok === false) PYD.error = data.message || "The request failed.";
     return data;
   } catch (e) { PYD.error = e.message; return null; }
-  finally { PYD.busy = ""; renderPyd(); if (S.res) renderParams(); }
+  finally { PYD.busy = ""; renderPyd(); if (PYD.shared) renderAst(); if (S.res) renderParams(); }
 }
 function pydLiveOption(selectIt) {
   const sel = $("fixture");
@@ -1914,7 +1976,7 @@ function pydShowLast() {
   if (PYD.on) { PYD.error = "No live run yet. Open a part, confirm the setup and optimize."; renderPyd(); showATab("pyd"); }
 }
 async function pydOptimize(constraints) {
-  if (pydFamilyBlocker(PYD.card?.state)) return;
+  if (pydFamilyBlocker(PYD.card?.state) || (PYD.shared && PYD.setupDirty)) return;
   const f = PYD.form;
   constraints = constraints || [{ metric: "safety_factor", op: ">=", value: Number(f.min_sf) }, { metric: "max_disp_mm", op: "<=", value: Number(f.max_disp_mm) }];
   const data = await pydRun("Optimizing", () => pydTool("optimize_design", { objective: "mass_kg", direction: "minimize", constraints }));
@@ -1928,27 +1990,98 @@ async function pydOptimize(constraints) {
   renderPyd();
 }
 async function pydOpen(label, request) {
-  PYD.slotFamily = "";
   const data = await pydRun(label, request);
-  if (data?.ok) { PYD.last = null; PYD.saved = ""; renderPyd(); }
+  if (data?.ok) {
+    PYD.last = null; PYD.saved = "";
+    if (PYD.shared) {
+      $("studySetup").open = true;
+      PYD.setupDirty = false;
+      S.fixtureChat = false;
+      AST.msgs = []; AST.quick = [];
+      S.run++;
+      $("fixture").querySelector(`option[value="${PYD_LIVE}"]`)?.remove();
+      clearAll();
+      try {
+        await fetch(AST_API + "/reset", { method: "POST", cache: "no-store" });
+        await astStatus();
+      } catch (e) { /* the setup remains available */ }
+      renderAst();
+    }
+    renderPyd();
+  }
 }
 async function pydUpload(file) {
   if (!file) return;
   await pydOpen("Uploading " + file.name, () => pydFetch("/upload?name=" + encodeURIComponent(file.name), { method: "POST", body: file }));
 }
-function namedSlotFamily(state) {
-  return state?.sources?.dimensions === "file" && state.family === "t02_single_slot_v1";
-}
 function pydFamilyBlocker(state) {
-  if (namedSlotFamily(state) && !PYD.slotFamily) return "Select the slot geometry before confirming.";
-  if (namedSlotFamily(state) && PYD.slotFamily !== state.family) {
-    return "The uploaded file’s parameter names also match T02. Open a STEP or a file without named parameters to select T03 explicitly.";
-  }
   if (isTemplateFamily(state?.family) && PYD.engine !== "fitted") {
     return "Restart the shared GUI with the fitted engine to optimize this template.";
   }
   return "";
 }
+function pydCanConfirm(state) {
+  return !!state && !state.missing.length && !state.problems.length && !pydFamilyBlocker(state);
+}
+
+function pydSetupFields(state, dis, familyPicker) {
+  const { family, dimensions, support, load, material } = state;
+  const name = material?.name || "";
+  const materialKey = /6061/i.test(name) ? "aluminum_6061" : /structural steel/i.test(name) ? "structural_steel" : "";
+  const downward = load?.direction?.join(", ") === "0, -1, 0";
+  return `<form id="sharedSetupForm" class="setup-fields">
+    ${familyPicker ? `<div class="prow">${familyPicker}</div>` :
+      `<label>Bracket family <input readonly value="${esc(PYD_FAMILY_LABEL[family] || "Unknown")}"></label>`}
+    ${dimensions.map(({ name, contract_name, value_mm, low_mm, high_mm }) =>
+      `<label>${esc(name)} (mm) <input type="number" name="${esc(contract_name)}" value="${esc(value_mm)}"
+        min="${esc(low_mm)}" max="${esc(high_mm)}" step="any" required${dis}></label>`).join("")}
+    <label>Support <select name="support" required${dis}>
+      ${support ? `<option value="keep">${esc(support)} (keep)</option>` : '<option value="" disabled selected>Choose support</option>'}
+      <option value="back">Fix the back face</option>
+    </select></label>
+    <label>Load (N) <input type="number" name="force_n" value="${esc(load?.force_n ?? "")}" min="0.01" step="any" required${dis}></label>
+    <label>Load direction <select name="direction"${dis}>
+      ${load && !downward ? `<option value="keep">Keep (${esc(load.direction.join(", "))})</option>` : ""}
+      <option value="down">Downward (−Y)</option>
+    </select></label>
+    <label>Material <select name="material" required${dis}>
+      ${name ? `<option value="keep">${esc(name)} (keep)</option>` : '<option value="" disabled selected>Choose material</option>'}
+      ${materialKey !== "structural_steel" ? '<option value="structural_steel">Structural steel</option>' : ""}
+      ${materialKey !== "aluminum_6061" ? '<option value="aluminum_6061">Aluminum 6061</option>' : ""}
+    </select></label>
+  </form>`;
+}
+async function pydConfirmEdited(form) {
+  const fields = new FormData(form);
+  await pydRun("Saving and confirming setup", async () => {
+    const original = PYD.card.state;
+    const changes = [];
+    const values = Object.fromEntries(original.dimensions
+      .filter(({ contract_name, value_mm }) => Number(fields.get(contract_name)) !== value_mm)
+      .map(({ contract_name }) => [contract_name, Number(fields.get(contract_name))]));
+    if (Object.keys(values).length) changes.push(["set_dimensions", {values}]);
+    if (fields.get("support") === "back") changes.push(["set_support", {}]);
+    const force = Number(fields.get("force_n"));
+    const direction = fields.get("direction") === "down" ? [0, -1, 0] : original.load?.direction;
+    if (force !== original.load?.force_n || direction?.join(",") !== original.load?.direction?.join(",")) {
+      changes.push(["set_load", {force_n: force, direction}]);
+    }
+    if (fields.get("material") !== "keep") changes.push(["set_material", {material: fields.get("material")}]);
+    for (const [name, args] of changes) {
+      const response = await pydTool(name, args);
+      if (!response.ok) return response;
+      PYD.card = {message: response.message, state: response.state};
+    }
+    const response = await pydTool("confirm_setup");
+    if (response.ok) PYD.setupDirty = false;
+    return response;
+  });
+  if (!PYD.setupDirty && PYD.card.state.confirmed && AST.status?.available) {
+    $("studySetup").open = false;
+    $("astText").focus({ preventScroll: true });
+  }
+}
+
 function renderPyd() {
   const el = $("pyd");
   if (!PYD.on) { el.innerHTML = ""; return; }
@@ -1960,23 +2093,21 @@ function renderPyd() {
   const status = busy ? `<p class="pwork">Working: ${esc(PYD.busy)}...</p>` : PYD.error ? `<p class="perr">${esc(PYD.error)}</p>` : "";
   let setup = '<p class="mutedp">Open a part to see its setup card.</p>';
   if (st) {
-    setup = `<pre class="card">${esc(PYD.card.message)}</pre>`;
+    setup = PYD.shared ? "" : `<pre class="card">${esc(PYD.card.message)}</pre>`;
     const fill = [];
-    if (needs("use_family") || st.sources?.dimensions === "family baseline") fill.push(`<label>Which bracket? <select data-form="family"${dis}>${Object.keys(FAMILY_PARAMS).map((k) => `<option value="${k}"${f.family === k ? " selected" : ""}>${esc(PYD_FAMILY_LABEL[k])}</option>`).join("")}</select> ${btn("family", "Use this bracket", true)}</label>`);
-    if (namedSlotFamily(st)) {
-      fill.push(`<label>Slot geometry <select data-slot-family${dis}>
-        <option value="">Select the actual geometry</option>
-        ${["t02_single_slot_v1", "t03_twin_slot_v1"].map((key) => `<option value="${key}"${PYD.slotFamily === key ? " selected" : ""}>${PYD_FAMILY_LABEL[key]}</option>`).join("")}
-      </select></label>`);
+    if (needs("use_family") || st.sources?.dimensions === "family baseline") {
+      const families = st.family_ambiguous ? st.family_candidates : Object.entries(PYD_FAMILY_LABEL).map(([key, title]) => ({key, title}));
+      if (!families.some(({key}) => key === f.family)) f.family = families[0].key;
+      const options = families.map(({key, title}) => `<option value="${esc(key)}"${f.family === key ? " selected" : ""}>${esc(title)}</option>`).join("");
+      fill.push(`<label>Which bracket? <select data-form="family"${dis}>${options}</select> ${btn("family", "Use this bracket", true)}</label>`);
     }
-    if (needs("supports")) fill.push(`<label>Supports ${btn("support", "Fix the back face", true)}</label>`);
-    if (needs("load")) fill.push(`<label>Load <input type="number" data-form="force_n" value="${esc(f.force_n)}" min="0" step="10"${dis}> N ${btn("load", "Set load", true)}</label>`);
-    if (needs("material")) fill.push(`<label>Material <select data-form="material"${dis}>${["structural_steel", "aluminum_6061"].map((m) => `<option value="${m}"${f.material === m ? " selected" : ""}>${m}</option>`).join("")}</select> ${btn("material", "Set material", true)}</label>`);
-    if (fill.length) setup += `<div class="prow">${fill.join("")}</div>`;
-    if (st.family === "l_bracket_gusset_v1" && st.sources?.dimensions === "file") {
-      setup += '<p class="mutedp">If this part has twin gussets, open a STEP or a file without named parameters and select Twin-gusset bracket T08. Both families use the same parameter names.</p>';
-    }
-    if (isTemplateFamily(st.family)) {
+    if (!PYD.shared && needs("supports")) fill.push(`<label>Supports ${btn("support", "Fix the back face", true)}</label>`);
+    if (!PYD.shared && needs("load")) fill.push(`<label>Load <input type="number" data-form="force_n" value="${esc(f.force_n)}" min="0" step="10"${dis}> N ${btn("load", "Set load", true)}</label>`);
+    if (!PYD.shared && needs("material")) fill.push(`<label>Material <select data-form="material"${dis}>${["structural_steel", "aluminum_6061"].map((m) => `<option value="${m}"${f.material === m ? " selected" : ""}>${m}</option>`).join("")}</select> ${btn("material", "Set material", true)}</label>`);
+    if (PYD.shared) setup = pydSetupFields(st, dis, fill[0]);
+    else if (fill.length) setup += `<div class="prow">${fill.join("")}</div>`;
+    if (isTemplateFamily(st.family) && PYD.shared) setup += `<p class="mutedp">${TEMPLATE_LIMIT}</p>`;
+    if (isTemplateFamily(st.family) && !PYD.shared) {
       const dims = st.dimensions.map(({ name, contract_name, value_mm, low_mm, high_mm }) =>
         `<label>${esc(name)} <input type="number" name="${esc(contract_name)}" value="${esc(value_mm)}"
           min="${esc(low_mm)}" max="${esc(high_mm)}" step="any" required${dis}> mm (${esc(low_mm)} to ${esc(high_mm)})</label>`).join("");
@@ -1987,9 +2118,20 @@ function renderPyd() {
     }
     setup += problems.map((pr) => `<p class="perr">${esc(pr)}</p>`).join("");
   }
+  const title = $("studySetupTitle");
+  title.textContent = st?.confirmed
+    ? "Part setup confirmed · " + (PYD_FAMILY_LABEL[st.family] || st.family)
+    : "Part setup";
+  if (PYD.shared && st?.confirmed) {
+    const hint = document.createElement("small");
+    hint.className = "study-reopen";
+    hint.textContent = "Click to review or edit setup";
+    title.append(hint);
+  }
   const blocker = pydFamilyBlocker(st);
-  const canConfirm = !!st && !missing.length && !problems.length && !blocker;
-  const confirmed = !!st && st.confirmed === true && !blocker;
+  const canConfirm = pydCanConfirm(st);
+  const confirmed = !!st && st.confirmed === true && !blocker && (!PYD.shared || !PYD.setupDirty);
+  const manualOpen = $("manualStudy")?.open;
   el.innerHTML = `
     <p class="mutedp">Live emulator through launch_gui.py. Engine <b>${esc(PYD.engine)}</b>, predictor <b>${esc(PYD.predictor)}</b>. ${esc(PYD.note)}</p>
     ${status}
@@ -1999,16 +2141,18 @@ function renderPyd() {
     <h3>Setup</h3>
     ${setup}
     ${blocker ? `<p class="perr">${esc(blocker)}</p>` : ""}
-    <h3>Confirm</h3>
-    <div class="prow">${btn("confirm", "The setup is right", canConfirm)}${confirmed ? '<span class="pok">Confirmed</span>' : '<span class="mutedp">Enabled once nothing is missing and there are no problems</span>'}</div>
-    <h3>Goal</h3>
+    <div class="prow">${PYD.shared
+      ? `<button type="submit" class="pbtn" form="sharedSetupForm"${!st?.family || blocker || busy ? " disabled" : ""}>Save and confirm setup</button>`
+      : btn("confirm", "The setup is right", canConfirm)}
+      ${confirmed ? '<span class="pok">Confirmed</span>' : ""}</div>
+    ${PYD.shared ? `<details class="manual-study" id="manualStudy"${manualOpen ? " open" : ""}><summary>Manual optimization</summary>` : "<h3>Goal</h3>"}
     <div class="prow"><span>Minimize mass</span>
       <label>Safety factor &ge; <input type="number" data-form="min_sf" value="${esc(f.min_sf)}" min="1" step="0.1"${dis}></label>
       <label>Deflection &le; <input type="number" data-form="max_disp_mm" value="${esc(f.max_disp_mm)}" min="0" step="0.05"${dis}> mm</label>
       ${btn("optimize", "Optimize", confirmed, "btn-run")}</div>
     <p class="mutedp">${confirmed ? "The result lands in the Variations table, the Agent chat, Graphs and Recommendations." : "Optimize unlocks after you confirm the setup."}</p>
     <h3>Save</h3>
-    <div class="prow">${btn("save", "Save updated part", !!PYD.last)}${PYD.saved ? `<span class="pok">Saved to ${esc(PYD.saved)}</span>` : ""}</div>`;
+    <div class="prow">${btn("save", "Save updated part", !!PYD.last)}${PYD.saved ? `<span class="pok">Saved to ${esc(PYD.saved)}</span>` : ""}</div>${PYD.shared ? "</details>" : ""}`;
 }
 $("pyd").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-pyd]");
@@ -2021,11 +2165,16 @@ $("pyd").addEventListener("click", async (e) => {
   } else if (act === "support") await pydRun("Setting the support", () => pydTool("set_support", {}));
   else if (act === "load") await pydRun("Setting the load", () => pydTool("set_load", { force_n: Number(PYD.form.force_n) }));
   else if (act === "material") await pydRun("Setting the material", () => pydTool("set_material", { material: PYD.form.material }));
-  else if (act === "confirm" && !pydFamilyBlocker(PYD.card?.state)) await pydRun("Confirming", () => pydTool("confirm_setup"));
+  else if (act === "confirm" && pydCanConfirm(PYD.card?.state)) await pydRun("Confirming", () => pydTool("confirm_setup"));
   else if (act === "optimize") await pydOptimize(null);
   else if (act === "save") { const d = await pydRun("Saving", () => pydTool("save_design", {})); if (d && d.ok === true) { PYD.saved = d.path; renderPyd(); } }
 });
 $("pyd").addEventListener("submit", async (e) => {
+  if (e.target.id === "sharedSetupForm") {
+    e.preventDefault();
+    if (PYD.card?.state.family && !PYD.busy && !AST.busy) await pydConfirmEdited(e.target);
+    return;
+  }
   if (e.target.id !== "pydDimensions") return;
   e.preventDefault();
   const values = Object.fromEntries([...new FormData(e.target)].map(([name, value]) => [name, Number(value)]));
@@ -2033,18 +2182,32 @@ $("pyd").addEventListener("submit", async (e) => {
 });
 $("pyd").addEventListener("change", (e) => {
   if (e.target.id === "pydFile") pydUpload(e.target.files[0]);
-  if ("slotFamily" in e.target.dataset) { PYD.slotFamily = e.target.value; renderPyd(); }
 });
-$("pyd").addEventListener("input", (e) => { const k = e.target.dataset.form; if (k) PYD.form[k] = e.target.value; });
+$("pyd").addEventListener("input", (e) => {
+  const k = e.target.dataset.form;
+  if (k) PYD.form[k] = e.target.value;
+  if (e.target.form?.id === "sharedSetupForm" && e.target.name && !PYD.setupDirty) {
+    PYD.setupDirty = true;
+    $("pyd").querySelector('[data-pyd="optimize"]').disabled = true;
+    renderAst();
+  }
+});
 (async function pydInit() {
   try {
     const data = await pydFetch("");
     if (!isObj(data) || data.ok !== true) return;
     Object.assign(PYD, { on: true, engine: data.engine, predictor: data.predictor, note: data.predictor_note || "" });
-    $("pydTab").hidden = false;
+    PYD.shared = data.shared_setup === true;
+    $("pydTab").hidden = PYD.shared;
+    $("studySetup").classList.toggle("shared", PYD.shared);
+    if (PYD.shared) {
+      $("pydTab").after(document.querySelector('[data-atab="chat"]'));
+      $("astUploadLabel").hidden = true;
+    }
     renderPyd();
+    if (PYD.shared) { renderAst(); renderGraphs(); }
     if (!new URLSearchParams(location.search).has("fixture") && $("log").hidden === false && document.body.dataset.demo !== "running") {
-      showATab("pyd");
+      showATab(PYD.shared ? "chat" : "pyd");
     }
   } catch (e) { /* no API: the page behaves as before */ }
 })();
@@ -2055,7 +2218,17 @@ $("pyd").addEventListener("input", (e) => { const k = e.target.dataset.form; if 
 // comes back in the done event as the three contract files and lands in the Variations table like a run.
 const AST_API = "api/assistant", AST_NAMES = ["assistant study_spec", "assistant prediction", "assistant result"];
 const AST_PATH = { fast: "Fast search (the team's predictor and engine)", slow: "ANSYS search" };
-function astNodes() { return AST.msgs.map(astMsg); }
+function astNodes() {
+  return AST.msgs.map((message) => {
+    const node = astMsg(message);
+    if (PYD.shared && message === AST.quickMessage && AST.quick.length) {
+      const row = el("div", "quick");
+      fillQuick(row, AST.quick.map((reply) => [reply, reply]), false);
+      node.append(row);
+    }
+    return node;
+  });
+}
 // One chat entry as DOM nodes: the model's words go through mdNodes, tool arguments and results stay textContent.
 function astMsg(m) {
   if (m.who === "user") { const box = el("div", "msg user"); box.append(el("div", "who", "You"), mdNodes(m.text)); return box; }
@@ -2079,6 +2252,11 @@ function astMsg(m) {
 // quick-replies:start  Pure functions, no DOM: tests/test_ui_quick_replies.py runs this block in Node.
 // Quick replies under the chat input. A text event may carry an "options" list (docs/assistant-api.md); without
 // one the answers are guessed from the last question sentence only, and a result gets the four follow-ups.
+const STARTER_GOALS = [
+  ["Reduce weight", "Minimize mass while meeting my requirements."],
+  ["Reduce deflection", "Minimize maximum displacement."],
+  ["Increase safety factor", "Maximize the safety factor."],
+];
 const QUICK_AFTER_RUN = ["Why this design?", "Compare to baseline", "Lighter but less safe", "Try aluminum"];
 const QUICK_WH = /^(where|what|which|how|who|when|why)\b/;
 const QUICK_AUX = /^(is|are|was|were|do|does|did|should|shall|can|could|would|will|may|have|has)\b/;
@@ -2108,6 +2286,19 @@ function quickReplies(text) {
   // The setup card comes first: it names the safety factor and the material, but asks for neither.
   if (asks("setup") && /\b(right|correct|ok|okay|good|accurate|confirm)\b/.test(low)) return ["Yes, the setup is right", "No, something is off"];
   if (kind === "yesno") return ["Yes", "No"];
+  // Read the question stem before interpreting metrics listed as objective choices.
+  const stem = low.split(/[:–—?]/, 1)[0];
+  const objectiveOptions = ["Minimize mass", "Reduce maximum stress", "Reduce maximum displacement"];
+  if (/\b(?:what|which) (?:should (?:we|the (?:search|study)) optimi[sz]e|(?:optimization |optimisation )?objective)\b/.test(stem)) {
+    const choices = [
+      [/\b(?:(?:lower|minimi[sz]e|reduce) mass|mass reduction)\b/, objectiveOptions[0]],
+      [/\b(?:lower|minimi[sz]e|reduce) (?:maximum |max )?stress\b/, objectiveOptions[1]],
+      [/\b(?:lower|minimi[sz]e|reduce) (?:maximum |max )?(?:displacement|deflection)\b/, objectiveOptions[2]],
+      [/\b(?:higher|maximi[sz]e|increase) (?:safety factor|factor of safety)\b/, "Increase safety factor"],
+    ];
+    const offered = choices.filter(([pattern]) => pattern.test(low)).map(([, label]) => label);
+    return offered.length ? offered : [...objectiveOptions, "Increase safety factor"];
+  }
   if (asks("safety factor")) {
     const named = [...new Set((q.match(/\b\d\.\d\b/g) || []).filter((n) => Number(n) >= 1 && Number(n) <= 5))];
     const picks = named.length ? named : ["1.5", "2.0"];
@@ -2120,39 +2311,83 @@ function quickReplies(text) {
     return ["Vary every dimension", "Vary all except the hole diameter"];
   }
   if (asks("material", "aluminum", "aluminium", "steel", "grade")) return ["Use structural steel", "Use aluminum 6061"];
-  if (asks("objective", "optimi", "minimi", "maximi", "goal")) return ["Minimize mass", "Reduce maximum stress", "Reduce maximum displacement"];
+  if (asks("objective", "optimi", "minimi", "maximi", "goal")) return objectiveOptions;
   if (asks("ansys")) return ["Use ANSYS", "Stay on the fast search"];
   if (asks("direction", "which way")) return ["Straight down", "Along the arm"];
   if (asks("held", "support", "fixed", "clamped", "mounted", "constrain")) return ["Back face fixed to a wall"];
   return [];
 }
 // A server-sent options list wins over the guess.
-function quickFor(ev) {
+function quickFor(ev, dimensions = []) {
   const sent = Array.isArray(ev.options) && ev.options.every((o) => typeof o === "string");
-  return sent ? ev.options.slice(0, 6) : quickReplies(ev.text);
+  if (sent) return ev.options.slice(0, 6);
+  const replies = quickReplies(ev.text);
+  if (!dimensions.length || !replies.includes("Vary all except the hole diameter")) return replies;
+  return ["Vary every dimension", { kind: "dimension-picker" }];
 }
 // quick-replies:end
+const chatBlocked = () => !AST.status?.available || AST.busy
+  || (PYD.shared && (PYD.busy || PYD.setupDirty || !PYD.card?.state.confirmed || !!pydFamilyBlocker(PYD.card.state)));
 function renderQuick() {
-  const row = $("astQuick"), off = !AST.status || !AST.status.available || AST.busy;
-  row.replaceChildren(...AST.quick.map((q) => { const b = el("button", "qbtn", q); b.type = "button"; b.dataset.quick = q; b.disabled = off; return b; }));
-  row.hidden = !AST.quick.length;
+  const replies = PYD.shared ? [] : AST.quick.map((reply) => [reply, reply]);
+  fillQuick($("astQuick"), replies, false);
+}
+function fillQuick(row, replies, starter) {
+  const off = chatBlocked();
+  row.setAttribute("aria-label", starter ? "Suggested goals" : "Quick replies");
+  row.replaceChildren(...replies.map(([label, text]) => {
+    if (text?.kind === "dimension-picker") {
+      const picker = el("details", "dimension-reply");
+      const summary = el("summary", "", "Choose dimensions…");
+      const list = el("div", "dimension-options");
+      for (const dimension of PYD.card.state.dimensions) {
+        const option = el("label", "", dimension.name);
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = dimension.name;
+        input.disabled = off;
+        option.prepend(input);
+        list.append(option);
+      }
+      const send = el("button", "qbtn", "Use selected dimensions");
+      send.type = "button";
+      send.dataset.sendDimensions = "";
+      send.disabled = true;
+      list.addEventListener("change", () => { send.disabled = off || !list.querySelector("input:checked"); });
+      picker.append(summary, list, send);
+      return picker;
+    }
+    const button = el("button", "qbtn", label);
+    button.type = "button";
+    button.dataset.quick = text;
+    button.disabled = off;
+    return button;
+  }));
+  row.hidden = !replies.length;
 }
 function astStatusLine() {
   const s = AST.status;
   if (!s) return "";
   if (!s.available) return `<span class="off">${esc(s.message)}</span>`;
-  const part = s.part ? `Part ${esc(s.part)}` : "No part uploaded yet";
+  if (PYD.shared && !PYD.card?.state.confirmed) return "Open a part and confirm its setup to start chatting.";
+  const name = PYD.shared ? String(PYD.card.state.part).split(/[\\/]/).pop() : s.part;
+  const part = name ? `Part ${esc(name)}` : "No part uploaded yet";
   const path = s.path ? ` on the ${s.path === "fast" ? "fast search" : "ANSYS search"}` : "";
   const money = `$${Number(s.budget_left_usd).toFixed(2)} of $${Number(s.budget_usd).toFixed(2)} budget left`;
+  if (PYD.shared) return `${part}${path} · ${esc(s.engine)} · $${Number(s.budget_left_usd).toFixed(2)} left${AST.busy ? " · Working…" : ""}`;
   return `Assistant on engine <b>${esc(s.engine)}</b>, model ${esc(s.model)}. ${part}${path}. ${money}${AST.busy ? ". Working..." : "."}`;
 }
 function renderAst() {
   const bar = $("achat");
   bar.hidden = !AST.on || $("log").hidden;
   $("astStatus").innerHTML = astStatusLine();
-  const off = !AST.status || !AST.status.available || AST.busy;
+  const off = chatBlocked();
+  if (PYD.shared) {
+    $("pyd").inert = AST.busy;
+    $("astText").placeholder = AST.msgs.length ? "Your reply…" : "What do you want to optimize?";
+  }
   $("astText").disabled = off; $("astSend").disabled = off; $("astFile").disabled = off;
-  $("astReset").disabled = !AST.status || AST.busy; $("astStop").disabled = !AST.busy;
+  $("astReset").disabled = !AST.status || AST.busy || (PYD.shared && !!PYD.busy); $("astStop").disabled = !AST.busy;
   renderQuick();
   renderChat();
   if (S.res) renderParams(); // the re-optimize button follows the assistant's state
@@ -2174,7 +2409,8 @@ function astEvent(ev) {
   if (ev.type === "path") AST.msgs.push({ who: "agent", chip: ev.path === "fast" ? "fast search" : "ANSYS search", text: `${AST_PATH[ev.path] || ev.path}: ${ev.reason}` });
   else if (ev.type === "text") {
     AST.msgs.push({ who: "agent", text: ev.text });
-    AST.quick = quickFor(ev);
+    AST.quickMessage = AST.msgs.at(-1);
+    AST.quick = quickFor(ev, PYD.shared ? PYD.card?.state.dimensions || [] : []);
   }
   else if (ev.type === "tool") AST.msgs.push({ who: "agent", kind: "tool", name: ev.name, input: ev.input, steps: [], done: false, error: false, result: null });
   else if (ev.type === "progress") { const t = astLastTool(ev.tool || null) || astLastTool(null); if (t) t.steps.push(ev.text); }
@@ -2189,7 +2425,13 @@ function astShowRun(run) {
   if (S.res !== run.result) return; // accept() showed why it did not pass the contract check
   showWin("winAgent", true); showTab("variations");
   AST.msgs.push({ who: "agent", chip: "result", text: "The result is in the Variations table, Graphs and Recommendations." });
+  AST.quickMessage = AST.msgs.at(-1);
   AST.quick = QUICK_AFTER_RUN.slice();
+  if (PYD.shared) {
+    PYD.last = { spec: run.study_spec, pred: run.prediction, res: run.result, verdict: run.verdict };
+    pydLiveOption(true);
+    renderPyd();
+  }
 }
 async function astStream(path, opts) {
   AST.busy = true; AST.controller = new AbortController(); renderAst();
@@ -2217,18 +2459,28 @@ async function astStream(path, opts) {
   } finally {
     AST.busy = false; AST.controller = null;
     try { await astStatus(); } catch (e) { /* keep the last status */ }
+    if (PYD.shared && PYD.card) await pydRun("Refreshing setup", () => pydTool("describe_setup"));
     renderAst();
   }
 }
 async function astSend(text) {
-  if (!text || AST.busy) return;
+  if (!text || chatBlocked()) return;
   $("astText").value = "";
   AST.quick = [];
   AST.msgs.push({ who: "user", text });
   await astStream("/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
 }
 $("achat").addEventListener("submit", async (e) => { e.preventDefault(); await astSend($("astText").value.trim()); });
-$("astQuick").addEventListener("click", async (e) => { const b = e.target.closest("[data-quick]"); if (b && !b.disabled) await astSend(b.dataset.quick); });
+async function sendQuickReply(e) {
+  const button = e.target.closest("button");
+  if (!button || button.disabled) return;
+  if ("sendDimensions" in button.dataset) {
+    const selected = [...button.closest(".dimension-reply").querySelectorAll("input:checked")].map(({value}) => value);
+    if (selected.length) await astSend(`Vary only these dimensions: ${selected.join(", ")}. Keep all other dimensions fixed.`);
+  } else if ("quick" in button.dataset) await astSend(button.dataset.quick);
+}
+$("astQuick").addEventListener("click", sendQuickReply);
+$("log").addEventListener("click", sendQuickReply);
 $("astFile").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   e.target.value = "";
@@ -2262,7 +2514,9 @@ $("astReset").addEventListener("click", async () => {
 buildChrome();
 draggable($("winVar")); draggable($("winAgent")); draggable($("winCompare"));
 // ?fixture=name picks the starting fixture, which also makes the error path easy to show.
-const start = new URLSearchParams(location.search).get("fixture") || "normal";
+const fixtureParam = new URLSearchParams(location.search).get("fixture");
+const start = fixtureParam || "normal";
+S.fixtureChat = !!fixtureParam;
 if (start in SUFFIX) $("fixture").value = start;
 loadFixture(start);
 </script>

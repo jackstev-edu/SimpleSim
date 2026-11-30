@@ -153,15 +153,14 @@ def test_family_workflow(open_gui, tmp_path, family):
 
 def test_named_slot_requires_explicit_confirmation(open_gui, tmp_path):
     page, expect = open_gui()
-    path = write_demo_part(tmp_path / "twin-slot.dsco", family=FAMILIES[T03])
+    path = write_demo_part(tmp_path / "twin-slot.dsco", family=FAMILIES[T03], family_code=False)
     page.locator("#pydFile").set_input_files(path)
-    slot = page.locator("[data-slot-family]")
-    expect(slot).to_be_visible()
+    slot = page.get_by_role("combobox", name="Which bracket?")
+    expect(slot.locator("option")).to_have_text([FAMILIES[T02].title, FAMILIES[T03].title])
     expect(button(page, "confirm")).to_be_disabled()
     slot.select_option(T03)
-    expect(page.locator("#pyd")).to_contain_text("Open a STEP")
-    expect(button(page, "confirm")).to_be_disabled()
-    slot.select_option(T02)
+    button(page, "family").click()
+    expect(page.locator("#pyd .card")).to_contain_text(FAMILIES[T03].title)
     expect(button(page, "confirm")).to_be_enabled()
 
 
