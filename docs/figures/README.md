@@ -20,6 +20,19 @@ student's OK, solves the baseline, runs a first look to find which features matt
 deeper with the optiSLang optimizer. Every ANSYS solve passes the plausibility checks (reaction balance, mesh refinement,
 exclusion zones around supports and the load, and the 128K-node Student limit). Colours as in the overview.
 
+## dataset_overview and model_comparison_v1 (slide charts)
+
+Written by `python -m scripts.final_figures` from files in the repo (nothing is retrained), 1920 x 1080 on white.
+Edit the script, not the PNG files.
+
+**Figure: Training data per bracket family.** Rows of CalculiX simulation data behind the fast path: 200 for the
+L-bracket (v0), 2,048 for the gusseted L-bracket (v1) and 80 for each of Role 1's ten templates, 3,048 in total.
+The axis is logarithmic. The counts are whole datasets, so they include each family's held-out rows.
+
+**Figure: Model error on the gusseted L-bracket (v1).** Median absolute percent error against CalculiX on the 410
+held-out test designs, for the power law, the Gaussian process and AutoGluon, from
+`docs/model_data/l_bracket_gusset_v1_benchmark.json`. Peak stress and deflection each have their own panel.
+
 ## Not yet connected (as of 2026-11-22)
 
 Today the fast-path finalists are checked in ANSYS only (not yet CalculiX), and the GUI runs on saved `result.json`
