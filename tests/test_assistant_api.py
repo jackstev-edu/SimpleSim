@@ -376,7 +376,7 @@ def test_launch_gui_main_takes_the_assistant_engine_flag(monkeypatch, tmp_path):
 
     monkeypatch.setattr(launch_gui, "load_api", lambda engine, predictor: None)
     monkeypatch.setattr(launch_gui, "load_assistant", lambda engine: seen.setdefault("engine", engine) and None)
-    monkeypatch.setattr(launch_gui, "build_server", lambda api, assistant=None: (_ for _ in ()).throw(Stop()))
+    monkeypatch.setattr(launch_gui, "build_server", lambda api, assistant=None, **kwargs: (_ for _ in ()).throw(Stop()))
     with pytest.raises(Stop):
         launch_gui.main(["--no-browser", "--assistant-engine", "calculix"])
     assert seen["engine"] == "calculix"
@@ -414,3 +414,59 @@ def test_a_failing_verdict_never_loses_the_run(make, tmp_path, monkeypatch):
     _, done = _optimize_turn(make, tmp_path)
     assert done["type"] == "done" and done["run"]["result"]["recommended"] is not None
     assert "verdict" not in done["run"]  # the GUI shows the run without a verdict box
+
+
+def test_shared_setup_requires_confirmation_and_uses_the_same_part(make, tmp_path):
+    from src.pydiscovery.server import PyDiscoveryAPI
+
+    study = PyDiscoveryAPI(tmp_path, predictor="power_law")
+    api, client = make(
+        reply(call("describe_setup", {}, "setup")),
+        reply(call("record_study_inputs", {
+            "safety_factor": 1.5, "objective": "mass_kg", "direction": "minimize",
+        }, "goal")),
+        reply(call("optimize_design", {}, "optimize")),
+        reply(say("The recommended design is lighter than the baseline.")),
+        reply(say("Here are the results.")),
+    )
+    api.study_api = study
+    goal = {"text": "Minimize mass with a safety factor of at least 1.5."}
+    assert post(api, "send", goal)[0] == 409
+
+    status, opened = study.handle("POST", "/api/pydiscovery/demo-part", {}, b"")
+    assert status == 200 and opened["ok"]
+    assert post(api, "send", goal)[0] == 409
+    assert not client.sent
+    confirmed = study.tools.call("confirm_setup", {})
+    assert confirmed["ok"] and get(api)[1]["confirmed"]
+
+    status, events = post(api, "send", goal)
+    assert status == 200
+    assert post(api, "send", goal)[0] == 409
+    done = list(events)[-1]
+    assert done["run"]["result"]["spec"]["bracket_family"] == "l_bracket_v0"
+    assert api.session.front.tools.part is study.tools.part
+    assert study.tools.part.last_result is not None
+    assert "confirmed the physical setup" in str(client.sent[0]["input"])
+    assert post(api, "reset")[0] == 200
+    assert study.tools.part.confirmed
+
+
+def test_shared_chat_can_reference_a_previous_manual_run(make, tmp_path):
+    from src.pydiscovery.server import PyDiscoveryAPI
+
+    study = PyDiscoveryAPI(tmp_path, predictor="power_law")
+    api, client = make(reply(say("The design is lighter than the baseline.")))
+    api.study_api = study
+    study.handle("POST", "/api/pydiscovery/demo-part", {}, b"")
+    assert study.tools.call("confirm_setup", {})["ok"]
+    assert study.tools.call("optimize_design", {})["ok"]
+    result = study.tools.part.last_result
+
+    status, events = post(api, "send", {"text": "Why this design?"})
+    assert status == 200
+    assert "run" not in list(events)[-1]
+    prompt = str(client.sent[0]["input"])
+    assert "Previous manual run" in prompt
+    assert result.recommended.design_id in prompt
+    assert api.session.front.tools.part.last_result is result

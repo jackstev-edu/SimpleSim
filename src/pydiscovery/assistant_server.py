@@ -50,6 +50,8 @@ class AssistantAPI:
         self.budget_usd = session_budget() if budget_usd is None else float(budget_usd)
         self.usage: dict = {}  # tokens spent through this server, per model; the cap applies to the whole server run
         self.session = None
+        self.study_api = None  # The launcher can supply the shared setup tools.
+        self._study_part = None
         self.part_name: str | None = None
         self._turn = threading.Lock()  # one turn at a time: two turns would interleave the model's message history
         self._sent_result: int | None = None  # id() of the last fast-path Result sent in a done event
@@ -73,10 +75,14 @@ class AssistantAPI:
     def status(self) -> dict:
         available, message, flags = self.availability()
         spent = cost(self.usage)
+        part = self.study_api.tools.part if self.study_api else None
+        name = (Path(part.setup.path).name if part else None) if self.study_api else self.part_name
+        current = self.session is not None and (not self.study_api or part is self._study_part)
         return {"ok": True, "available": available, "message": message, **flags,
-                "engine": self.engine, "model": MODEL, "mode": MODE,
+                "engine": self.study_api.engine if self.study_api else self.engine, "model": MODEL, "mode": MODE,
                 "budget_usd": round(self.budget_usd, 6), "spent_usd": round(spent, 6), "budget_left_usd": round(max(self.budget_usd - spent, 0.0), 6),
-                "path": self.session.path if self.session is not None else None, "part": self.part_name,
+                "path": self.session.path if current else None, "part": name,
+                "shared_setup": self.study_api is not None, "confirmed": bool(part and part.confirmed),
                 "busy": self._turn.locked()}
 
     # ------------------------------------------------------------ dispatch
@@ -100,6 +106,8 @@ class AssistantAPI:
         if method != "POST":
             return 405, {"ok": False, "message": f"Use POST for {path}."}
         if rest == "upload":
+            if self.study_api is not None:
+                return 409, {"ok": False, "message": "Open the part in the Agent setup card."}
             return self._upload(_first(query, "name"), body)
         if rest == "send":
             return self._send(body)
@@ -108,8 +116,15 @@ class AssistantAPI:
                 self.session.stop()
             return 200, {**self.status(), "message": "Stop requested." if self.session is not None else "Nothing is running."}
         if rest == "reset":
-            self.reset()
-            return 200, {**self.status(), "message": "Session closed. Upload a part to start again."}
+            if not self._turn.acquire(blocking=False):
+                return 409, {"ok": False, "message": "Wait for the current study action to finish."}
+            try:
+                self.reset()
+            finally:
+                self._turn.release()
+            message = "Conversation cleared. The setup card is still available." if self.study_api else (
+                "Session closed. Upload a part to start again.")
+            return 200, {**self.status(), "message": message}
         return 404, {"ok": False, "message": f"Unknown path {path}."}
 
     # ------------------------------------------------------------ the routes
@@ -147,11 +162,35 @@ class AssistantAPI:
         args = _json_object(body)
         if args is None or not isinstance(args.get("text"), str) or not args["text"].strip():
             return 400, {"ok": False, "message": 'The body must be a JSON object like {"text": "..."} with a non-empty text.'}
-        if self.session is None:
+        if self.study_api is None and self.session is None:
             return 200, {"ok": False, "message": "Upload a part first."}
         if not self._turn.acquire(blocking=False):
             return 409, {"ok": False, "message": "A turn is still running. Wait for it to finish, or stop it first."}
         text = args["text"]
+        if self.study_api is not None:
+            available, message, _ = self.availability()
+            tools = self.study_api.tools
+            part = tools.part
+            if not available or part is None or not part.confirmed:
+                self._turn.release()
+                return (503, {"ok": False, "message": message}) if not available else (
+                    409, {"ok": False, "message": "Open a part and confirm the setup before sending a message."})
+            if self.session is None or part is not self._study_part:
+                try:
+                    self._session().attach_confirmed_study(tools)
+                    self._study_part = part
+                    self.part_name = Path(part.setup.path).name
+                    self._sent_result = None
+                except Exception:
+                    self._turn.release()
+                    raise
+                text = ("I confirmed the physical setup in the GUI. Read describe_setup for the current part. "
+                        "My request: " + text)
+            if part.last_result is not None and id(part.last_result) != self._sent_result:
+                self._sent_result = id(part.last_result)
+                if part.last_result.spec.bracket_family == part.family.key:
+                    last_result = part.last_result.model_dump_json(exclude={"sensitivities", "discovery_values"})
+                    text += "\nPrevious manual run on this part (the setup may have changed since): " + last_result
         return 200, self._stream(lambda: self.session.send(text))
 
     def _stream(self, events) -> Iterator[dict]:
@@ -233,7 +272,7 @@ class AssistantAPI:
         """Close the session, SpaceClaim and Mechanical included. The spend ledger keeps counting across resets."""
         if self.session is not None:
             self.session.shutdown()
-        self.session, self.part_name = None, None
+        self.session, self.part_name, self._study_part = None, None, None
 
     def shutdown(self) -> float:
         """At launcher exit: close everything and return the USD spent through this server."""

@@ -35,10 +35,10 @@ def open_gui(browser, tmp_path, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     servers, pages = [], []
 
-    def open_page(*script, assistant=True):
+    def open_page(*script, assistant=True, shared_setup=False):
         client = FakeOpenAI(*script)
         api = AssistantAPI(tmp_path, make_client=lambda: client) if assistant else None
-        server = build_server(PyDiscoveryAPI(tmp_path, predictor="power_law"), assistant=api)
+        server = build_server(PyDiscoveryAPI(tmp_path, predictor="power_law"), assistant=api, shared_setup=shared_setup)
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         servers.append((server, thread))
@@ -48,7 +48,10 @@ def open_gui(browser, tmp_path, monkeypatch):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
         page.goto(f"http://127.0.0.1:{server.server_port}/")
-        expect(page.locator("#pydTab")).to_be_visible()
+        if shared_setup:
+            expect(page.locator("#pydFile")).to_be_attached()
+        else:
+            expect(page.locator("#pydTab")).to_be_visible()
         return page, expect, client, errors
 
     yield open_page
@@ -106,3 +109,107 @@ def test_without_the_assistant_api_the_bar_stays_hidden(open_gui):
     expect(page.locator("#log")).to_be_visible()
     expect(page.locator("#achat")).to_be_hidden()
     assert errors == []
+
+
+def test_unified_agent_uploads_once_confirms_then_chats(open_gui, tmp_path):
+    page, expect, client, errors = open_gui(
+        reply(call("describe_setup", {}, "setup")),
+        reply(say("Which dimensions should the search vary?")),
+        reply(call("record_study_inputs", {
+            "safety_factor": 1.5, "objective": "mass_kg", "direction": "minimize", "vary": ["thickness_mm", "flange_length_mm"],
+        }, "goal")),
+        reply(call("optimize_design", {}, "optimize")),
+        reply(say("The recommended design is lighter than the baseline.")),
+        reply(say("Here are the results.")),
+        reply(say("Use the reported margins for comparison.")),
+        shared_setup=True,
+    )
+    expect(page.locator("#winAgent").get_by_role("tab")).to_have_text(["Agent", "Recommendations", "Graphs"])
+    expect(page.locator("#studySetup")).to_be_visible()
+    expect(page.locator("#astUploadLabel")).to_be_hidden()
+    expect(page.locator("#astSend")).to_be_disabled()
+    expect(page.locator("#log")).to_have_text("Confirm the part setup above to start chatting.")
+    expect(page.locator("#log .msg")).to_have_count(0)
+    starter = page.locator("#log").get_by_role("button", name="Reduce weight")
+    expect(starter).to_have_count(0)
+    expect(page.locator("#astQuick")).to_be_hidden()
+    recs = page.get_by_role("tab", name="Recommendations", exact=True)
+    graphs = page.get_by_role("tab", name="Graphs", exact=True)
+    agent = page.get_by_role("tab", name="Agent", exact=True)
+    for tab, pane in [(recs, "#recs"), (graphs, "#graphs")]:
+        tab.click()
+        expect(page.locator(pane)).to_have_text("Run an optimization to see results here.")
+    agent.click()
+    uploads = []
+    page.on("request", lambda request: uploads.append(request.url) if "/upload?" in request.url else None)
+
+    part = write_demo_part(tmp_path / "one-part.dsco")
+    page.locator("#pydFile").set_input_files(str(part))
+    expect(page.locator("#pyd .pname")).to_have_text("one-part.dsco")
+    expect(page.locator("#pyd").get_by_role("checkbox")).to_have_count(0)
+    expect(page.locator('#sharedSetupForm input[name="thickness_mm"]')).to_have_count(1)
+    expect(page.get_by_role("spinbutton", name="Load (N)")).to_have_value("500")
+    expect(page.locator("#astSend")).to_be_disabled()
+    page.get_by_role("spinbutton", name="Load (N)").fill("450")
+    page.get_by_role("spinbutton", name="Thickness (mm)").fill("7")
+    assert page.locator("#log").bounding_box()["height"] <= 172
+    page.get_by_role("button", name="Save and confirm setup").click()
+    expect(page.locator("#log")).to_contain_text("What would you like to optimize?")
+    expect(page.locator("#log .starter-goals button")).to_have_text(["Reduce weight", "Reduce deflection", "Increase safety factor"])
+    expect(page.locator("#astSend")).to_be_enabled()
+    setup = page.locator("#studySetup")
+    assert setup.get_attribute("open") is None
+    expect(page.locator(".study-reopen")).to_be_visible()
+    expect(page.locator("#astText")).to_have_attribute("placeholder", "What do you want to optimize?")
+    field = page.locator("#astText").bounding_box()
+    send = page.locator("#astSend").bounding_box()
+    stop = page.locator("#astStop").bounding_box()
+    assert field["width"] > 200 and send["x"] > field["x"] and stop["y"] > field["y"]
+    expect(starter).to_be_enabled()
+    starter.click()
+    expect(page.locator("#astText")).to_have_attribute("placeholder", "Your reply…")
+    question = page.locator("#log .msg").filter(has_text="Which dimensions should the search vary?")
+    picker = question.locator(".dimension-reply")
+    expect(page.locator("#astQuick")).to_be_hidden()
+    expect(picker).to_be_visible()
+    picker.locator("summary").click()
+    expect(picker.get_by_role("checkbox")).to_have_count(5)
+    apply = picker.get_by_role("button", name="Use selected dimensions")
+    expect(apply).to_be_disabled()
+    picker.get_by_role("checkbox", name="Thickness", exact=True).check()
+    picker.get_by_role("checkbox", name="Flange length", exact=True).check()
+    apply.click()
+    expect(page.locator("#log")).to_contain_text("Vary only these dimensions: Thickness, Flange length.")
+    expect(page.locator("#loaded")).to_contain_text("assistant result")
+    expect(page.locator("#log")).to_contain_text("Here are the results.")
+    expect(page.locator("#log .msg").filter(has_text="The result is in the Variations table").get_by_role("button", name="Why this design?")).to_be_visible()
+    before = setup.bounding_box()["y"]
+    page.locator("#log").evaluate("(log) => { log.scrollTop = log.scrollHeight; }")
+    assert setup.bounding_box()["y"] == before
+    assert setup.get_attribute("open") is None
+    page.locator("#studySetupTitle").click()
+    expect(setup).to_have_attribute("open", "")
+    expect(page.locator(".study-reopen")).to_be_hidden()
+    expect(page.locator("#log")).to_contain_text("Minimize mass while meeting my requirements.")
+    expect(page.locator("#astSend")).to_be_enabled()
+    assert len(uploads) == 1 and "/api/pydiscovery/upload?" in uploads[0]
+    assert page.evaluate("() => S.res.spec.load.force_n") == 450
+    assert page.evaluate("() => S.res.baseline.design.thickness_mm") == 7
+    assert page.evaluate("() => S.res.spec.parameters.filter(p => p.low_mm < p.high_mm).map(p => p.name)") == [
+        "thickness_mm", "flange_length_mm",
+    ]
+    assert "confirmed the physical setup" in str(client.sent[0]["input"])
+    recs.click()
+    cards = page.locator("#recs .rec-card")
+    expect(cards).to_have_count(3)
+    accents = cards.evaluate_all("cards => cards.map(card => getComputedStyle(card).borderLeftColor)")
+    assert len(set(accents)) == 3
+    graphs.click()
+    expect(page.locator("#graphs .charts")).to_be_visible()
+    agent.click()
+    page.locator("#pydFile").set_input_files(str(write_demo_part(tmp_path / "new-part.dsco")))
+    expect(page.locator("#pyd .pname")).to_have_text("new-part.dsco")
+    for tab, pane in [(recs, "#recs"), (graphs, "#graphs")]:
+        tab.click()
+        expect(page.locator(pane)).to_have_text("Run an optimization to see results here.")
+    assert not errors
