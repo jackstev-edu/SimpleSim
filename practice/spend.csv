@@ -18,3 +18,5 @@ date,label,problems,models,cost_usd,total_usd
 2026-11-26 21:17,gui-live,0,gpt-6-luna,0.0061,0.3620
 2026-11-26 21:24,fast-prompt-check,10,gpt-6-luna,0.0218,0.3838
 2026-11-27 16:42,fast-templates,30,gpt-6-luna,0.0699,0.4537
+2026-11-30 12:52,fast-templates-tie-fix,30,gpt-6-luna,0.0648,0.5185
+2026-11-30 13:06,fast-templates-tie-fix-t03-rerun,3,gpt-6-luna,0.0063,0.5248

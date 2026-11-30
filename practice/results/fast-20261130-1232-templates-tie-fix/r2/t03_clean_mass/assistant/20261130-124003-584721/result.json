@@ -1,0 +1,230 @@
+{
+ "schema_version": "0.2.0",
+ "spec": {
+  "schema_version": "0.2.0",
+  "bracket_family": "t03_twin_slot_v1",
+  "objective": {
+   "metric": "mass_kg",
+   "direction": "minimize"
+  },
+  "constraints": [
+   {
+    "metric": "safety_factor",
+    "op": ">=",
+    "value": 1.5
+   }
+  ],
+  "parameters": [
+   {
+    "name": "thickness_mm",
+    "low_mm": 4.0,
+    "high_mm": 10.0
+   },
+   {
+    "name": "flange_length_mm",
+    "low_mm": 75.0,
+    "high_mm": 120.0
+   },
+   {
+    "name": "arm_width_mm",
+    "low_mm": 32.0,
+    "high_mm": 60.0
+   },
+   {
+    "name": "fillet_radius_mm",
+    "low_mm": 2.0,
+    "high_mm": 8.0
+   },
+   {
+    "name": "vertical_height_mm",
+    "low_mm": 50.0,
+    "high_mm": 90.0
+   },
+   {
+    "name": "slot_width_mm",
+    "low_mm": 6.0,
+    "high_mm": 10.0
+   },
+   {
+    "name": "slot_straight_length_mm",
+    "low_mm": 8.0,
+    "high_mm": 18.0
+   }
+  ],
+  "load": {
+   "force_n": 500.0,
+   "angle_deg": -90.0
+  },
+  "material_key": "structural_steel",
+  "n_candidates": 2000,
+  "n_verify": 5,
+  "assumptions": [
+   "Load 500 N along -Y on the free-end face at max X (user).",
+   "Material Structural steel (user).",
+   "Read as the Twin-slot bracket T03 (the file's family_code says so); the file's parameters also fit the Single-slot bracket T02.",
+   "Setup confirmed by the user."
+  ]
+ },
+ "baseline": {
+  "design_id": "baseline",
+  "design": {
+   "thickness_mm": 6.0,
+   "flange_length_mm": 80.0,
+   "arm_width_mm": 40.0,
+   "fillet_radius_mm": 4.0,
+   "vertical_height_mm": 60.0,
+   "slot_width_mm": 8.0,
+   "slot_straight_length_mm": 13.0
+  },
+  "source": "power_law_t03_twin_slot_v1",
+  "mass_kg": 0.23900235117960067,
+  "max_stress_mpa": 185.67521672806015,
+  "max_disp_mm": 0.5138221383536256,
+  "safety_factor": 1.3464370980977494,
+  "feasible": false,
+  "violated": [
+   "safety_factor >= 1.5"
+  ]
+ },
+ "recommended": {
+  "design_id": "pl-0-01983",
+  "design": {
+   "thickness_mm": 7.257493971576581,
+   "flange_length_mm": 77.30665293602078,
+   "arm_width_mm": 32.715102072881635,
+   "fillet_radius_mm": 4.686323217380076,
+   "vertical_height_mm": 60.60226704956454,
+   "slot_width_mm": 8.8597921480224,
+   "slot_straight_length_mm": 12.858083858796135
+  },
+  "source": "power_law_t03_twin_slot_v1",
+  "mass_kg": 0.2247165013619776,
+  "max_stress_mpa": 148.5963452828715,
+  "max_disp_mm": 0.32230119005026797,
+  "safety_factor": 1.6824101529825253,
+  "feasible": true,
+  "violated": []
+ },
+ "finalists": [
+  {
+   "design_id": "pl-0-01983",
+   "design": {
+    "thickness_mm": 7.257493971576581,
+    "flange_length_mm": 77.30665293602078,
+    "arm_width_mm": 32.715102072881635,
+    "fillet_radius_mm": 4.686323217380076,
+    "vertical_height_mm": 60.60226704956454,
+    "slot_width_mm": 8.8597921480224,
+    "slot_straight_length_mm": 12.858083858796135
+   },
+   "source": "power_law_t03_twin_slot_v1",
+   "mass_kg": 0.2247165013619776,
+   "max_stress_mpa": 148.5963452828715,
+   "max_disp_mm": 0.32230119005026797,
+   "safety_factor": 1.6824101529825253,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "pl-0-00627",
+   "design": {
+    "thickness_mm": 6.133822518290716,
+    "flange_length_mm": 83.0771857570754,
+    "arm_width_mm": 40.096978924406386,
+    "fillet_radius_mm": 7.483697464264685,
+    "vertical_height_mm": 51.237268198311156,
+    "slot_width_mm": 7.488041540445034,
+    "slot_straight_length_mm": 14.566073444784376
+   },
+   "source": "power_law_t03_twin_slot_v1",
+   "mass_kg": 0.2365155642506035,
+   "max_stress_mpa": 153.90400335383814,
+   "max_disp_mm": 0.5099819807104109,
+   "safety_factor": 1.6243891942513617,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "pl-0-00424",
+   "design": {
+    "thickness_mm": 7.4631876939195445,
+    "flange_length_mm": 75.62774219855599,
+    "arm_width_mm": 32.531987023804106,
+    "fillet_radius_mm": 4.968777719447011,
+    "vertical_height_mm": 64.11915176537414,
+    "slot_width_mm": 8.381608823593545,
+    "slot_straight_length_mm": 9.045624562430621
+   },
+   "source": "power_law_t03_twin_slot_v1",
+   "mass_kg": 0.2381265536294795,
+   "max_stress_mpa": 135.77927548906908,
+   "max_disp_mm": 0.2703808860553613,
+   "safety_factor": 1.8412235527072485,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "pl-0-00510",
+   "design": {
+    "thickness_mm": 7.623217946444516,
+    "flange_length_mm": 78.89715216252321,
+    "arm_width_mm": 32.422075192345744,
+    "fillet_radius_mm": 5.341880689334654,
+    "vertical_height_mm": 62.231381381481214,
+    "slot_width_mm": 6.6649344672553,
+    "slot_straight_length_mm": 15.572992558746353
+   },
+   "source": "power_law_t03_twin_slot_v1",
+   "mass_kg": 0.2439889576303105,
+   "max_stress_mpa": 132.36447465433443,
+   "max_disp_mm": 0.2878763228090273,
+   "safety_factor": 1.8887243019916558,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "pl-0-00602",
+   "design": {
+    "thickness_mm": 8.059626779467477,
+    "flange_length_mm": 75.34726019084835,
+    "arm_width_mm": 36.515901107230675,
+    "fillet_radius_mm": 5.9916254897431775,
+    "vertical_height_mm": 51.279010562074255,
+    "slot_width_mm": 9.706668881469879,
+    "slot_straight_length_mm": 17.879444617605948
+   },
+   "source": "power_law_t03_twin_slot_v1",
+   "mass_kg": 0.24480781363109122,
+   "max_stress_mpa": 99.59631642817816,
+   "max_disp_mm": 0.19192380204357945,
+   "safety_factor": 2.5101329945297963,
+   "feasible": true,
+   "violated": []
+  }
+ ],
+ "binding_constraint": "safety_factor >= 1.5",
+ "sensitivities": {
+  "thickness_mm": 0.051685536826689096,
+  "flange_length_mm": 0.3926789497265432,
+  "arm_width_mm": 0.39668280929397565,
+  "fillet_radius_mm": 0.21693310696283097,
+  "vertical_height_mm": -0.010379653810025903,
+  "slot_width_mm": -0.04460476580048548,
+  "slot_straight_length_mm": 0.2642021507713829
+ },
+ "explanation": "Recommended pl-0-01983: mass 0.225 kg (-6% vs baseline), safety factor 1.68, displacement 0.322 mm. Binding constraint: safety_factor >= 1.5. Verified with power_law_t03_twin_slot_v1.",
+ "discovery_values": {
+  "thickness_mm": 7.257493971576581,
+  "flange_length_mm": 77.30665293602078,
+  "arm_width_mm": 32.715102072881635,
+  "fillet_radius_mm": 4.686323217380076,
+  "vertical_height_mm": 60.60226704956454,
+  "slot_width_mm": 8.8597921480224,
+  "slot_straight_length_mm": 12.858083858796135
+ },
+ "warnings": [
+  "power-law surrogate fitted to 80 CalculiX runs of t03_twin_slot_v1; see docs/models.md for its error",
+  "Finalists were checked with the fitted power law, not a real solver. Use the CalculiX engine (Role 1) for a real check.",
+  "Twin-slot bracket T03: the GUI's beam equations describe the v0 L-bracket; the numbers above come from the t03_twin_slot_v1 models and engine."
+ ]
+}
