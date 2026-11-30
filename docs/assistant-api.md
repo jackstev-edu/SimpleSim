@@ -88,7 +88,7 @@ Every event has a `type`. The first six come from Role 3's session unchanged; `d
 {"type": "text", "text": "I see an L-bracket with a 500 N load. What safety factor do you want? 1.5 is a common choice."}
 ```
 
-A `text` event may carry an optional `options` list: short answers the user can pick with one click. The session does not send one today; the GUI guesses the likely answers from the question itself (a safety factor question offers "Use 1.5" and "Use 2.0", a setup card offers "Yes, the setup is right", and so on) and shows the four follow-ups "Why this design?", "Compare to baseline", "Lighter but less safe" and "Try aluminum" after a result. When the session starts sending `options`, the GUI uses them instead and nothing else changes. The server passes session events through unchanged, so no server change is needed.
+A `text` event may carry an optional `options` list: short answers the user can pick with one click. The session does not send one today; the GUI guesses the answers from the last question sentence of the message, never from the text around it (a safety factor question offers "Use 1.5" and "Use 2.0", a setup card offers "Yes, the setup is right", any other yes/no question offers "Yes" and "No", and a question it does not recognise gets no buttons) and shows the four follow-ups "Why this design?", "Compare to baseline", "Lighter but less safe" and "Try aluminum" after a result. When the session starts sending `options`, the GUI uses them instead and nothing else changes. The server passes session events through unchanged, so no server change is needed.
 
 ```json
 {"type": "text", "text": "What safety factor do you want? 1.5 is a common choice.", "options": ["Use 1.5", "Use 2.0"]}
