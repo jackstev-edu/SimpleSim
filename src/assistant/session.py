@@ -86,6 +86,17 @@ class AssistantSession:
         yield from self._front_turn(f"I uploaded my part '{self.part_path.name}'. It is already open; "
                                     "use describe_setup and tell me what you see.")
 
+    def attach_confirmed_study(self, tools: PyDiscoveryTools) -> None:
+        """Start a conversation on the exact part and tool session confirmed in the GUI."""
+        part = tools.part
+        if part is None or not part.confirmed:
+            raise ValueError("Confirm the setup before starting the conversation.")
+        self.close()
+        self.path, self.part_path = "fast", Path(part.setup.path)
+        self.front = FrontAgent(tools, self.client, self.out_dir / "assistant")
+        self.conversation = self.out_dir / "assistant" / f"conversation-{datetime.now():%Y%m%d-%H%M%S-%f}"
+        self.front.log.add("spec", "setup confirmed by the user in the GUI", state=part.state())
+
     def send(self, text: str) -> Iterator[dict]:
         if self.path == "slow":
             yield from self.agent.run(text)

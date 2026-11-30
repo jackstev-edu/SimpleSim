@@ -74,7 +74,19 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         if body is None:
             return
         url = urlsplit(self.path)
-        status, payload = self.api.handle(method, url.path, parse_qs(url.query), body)
+        shared = self.assistant is not None and self.assistant.study_api is self.api
+        if shared and method == "POST":
+            if not self.assistant._turn.acquire(blocking=False):
+                self._json(409, {"ok": False, "message": "Wait for the current study action to finish."})
+                return
+            try:
+                status, payload = self.api.handle(method, url.path, parse_qs(url.query), body)
+            finally:
+                self.assistant._turn.release()
+        else:
+            status, payload = self.api.handle(method, url.path, parse_qs(url.query), body)
+        if shared and method == "GET" and url.path.rstrip("/") == API_PREFIX and status == 200:
+            payload["shared_setup"] = True
         self._json(status, payload)
 
     def _assistant(self, method: str) -> None:
@@ -137,8 +149,10 @@ def load_assistant(engine: str = "fitted"):
         return None
 
 
-def build_server(api, host: str = "127.0.0.1", port: int = 0, assistant=None) -> http.server.ThreadingHTTPServer:
+def build_server(api, host: str = "127.0.0.1", port: int = 0, assistant=None, *, shared_setup=False) -> http.server.ThreadingHTTPServer:
     """The GUI server on host:port (port 0 asks the OS for any free port) with the APIs attached."""
+    if shared_setup and assistant is not None:
+        assistant.study_api = api
     handler = type("GUIHandler", (QuietHandler,), {"api": api, "assistant": assistant})  # a subclass per server, so tests don't share state
     return http.server.ThreadingHTTPServer((host, port), functools.partial(handler, directory=str(UI)))
 
@@ -156,7 +170,9 @@ def main(argv: list[str] | None = None) -> None:
     sys.path.insert(0, str(ROOT))  # so src.pydiscovery imports when started from another folder
     api = load_api(args.engine, args.predictor)
     assistant = load_assistant(args.assistant_engine)
-    server = build_server(api, assistant=assistant)
+    server = build_server(api, assistant=assistant, shared_setup=True)
+    if api is not None and assistant is not None and args.assistant_engine != args.engine:
+        print("The shared Agent study uses --engine for both setup and chat.", flush=True)
     url = f"http://127.0.0.1:{server.server_port}/"
     print(f"SimpleSim demo GUI running at {url}", flush=True)
     if api is not None:
