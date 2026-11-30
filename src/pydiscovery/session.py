@@ -3,22 +3,27 @@
 Shaped like PyMechanical's embedded App (App(), open, save). Nothing here imports Ansys.
 Flow: open a part, fill what the file lacks, confirm with the user, then solve, optimize, save.
 The emulator never assumes physics: solve and optimize refuse until the user has confirmed.
+It never assumes the bracket either. When a file's parameters fit several families and it has no
+family_code (see families.py), the part stays open between them: an interactive caller asks the
+user (missing names the candidates, use_family settles it), and an unattended caller gets one
+labelled result per candidate from optimize_candidates, never a single result presented as certain.
 """
 
 from __future__ import annotations
 
 import json
 import math
+from dataclasses import dataclass
 from pathlib import Path
 
 from contracts.fakes import MATERIALS, FakePredictor, run_pipeline
-from contracts.models import Constraint, Load, Objective, ParameterRange, Result, StudySpec, Verified
+from contracts.models import Constraint, Load, Objective, ParameterRange, Prediction, Result, StudySpec, Verified
 
 from src.models.datasets import FAMILY_DIRS
 from src.models.power_law import PowerLawPredictor
 
 from .backends import Backend, get_backend
-from .families import FAMILIES, L_BRACKET_V0, Family, match_family
+from .families import FAMILIES, L_BRACKET_V0, Family, FamilyMismatch, family_titles, match_family
 from .part_file import Material, PartSetup, open_part, save_with_parameters
 
 POISSON = {"structural_steel": 0.30, "aluminum_6061": 0.33}  # the contracts' table has no Poisson's ratio
@@ -27,6 +32,17 @@ MATERIAL_NAMES = {"structural_steel": "Structural steel", "aluminum_6061": "Alum
 
 class SetupError(RuntimeError):
     """The part isn't ready. The message says what to ask the user."""
+
+
+@dataclass(frozen=True)
+class FamilyResult:
+    """One family's optimize run from optimize_candidates, labelled with the family it assumed."""
+
+    family: Family  # the bracket this result read the part as
+    result: Result | None  # None when this family can't take the file's setup; see problems
+    ambiguous: bool  # True: the file fits other families too, so this is one reading, not the answer
+    problems: tuple[str, ...] = ()  # why there is no result for this family
+    prediction: Prediction | None = None  # the shortlist behind the result, for the GUI
 
 
 def table_material(key: str) -> Material:
@@ -66,8 +82,9 @@ class App:
         self.runs = runs if isinstance(runs, dict) or runs is None else {"l_bracket_v0": runs}
         self._gp: dict[str, object] = {}  # trained once per App and family: a second for v0, minutes for v1 (then cached)
 
-    def open(self, path: str | Path) -> "Part":
-        return Part(open_part(path), self.backend, self._predictor_for)
+    def open(self, path: str | Path, family: str | None = None) -> "Part":
+        """family: the caller's answer to which bracket this is, when the file can't say or says it wrongly."""
+        return Part(open_part(path), self.backend, self._predictor_for, family=family)
 
     def _predictor_for(self, m: Material, family: Family = L_BRACKET_V0):
         """The shortlisting model for a part's material and family."""
@@ -85,13 +102,18 @@ class App:
 class Part:
     """One open part: its setup, current dimensions and whether the user has confirmed it."""
 
-    def __init__(self, setup: PartSetup, backend: Backend, predictor_for=None):
+    def __init__(self, setup: PartSetup, backend: Backend, predictor_for=None, family: str | None = None):
         self.setup = setup
         self.backend = backend
         self._predictor_for = predictor_for or (lambda m, fam=L_BRACKET_V0: PowerLawPredictor(
             e_mpa=m.youngs_mpa, yield_mpa=m.yield_mpa, density_kg_m3=m.density_kg_m3, family=fam.key, poisson=m.poisson, valid=fam.valid))
         self.last_prediction = None  # the shortlist behind last_result, for the GUI
         self.family: Family | None = None
+        self.candidates: tuple[Family, ...] = ()  # the tied families while nothing says which this is
+        self.also_fits: tuple[Family, ...] = ()  # the other tied families, once a marker or the user chose
+        self.family_source: str | None = None  # "names", "family_code", "override", "candidate" or "baseline"
+        self.family_reason = ""  # match_family's own words for the choice or the tie
+        self.last_candidates: list[FamilyResult] = []  # what optimize_candidates returned last
         self.file_names: dict[str, str] = {}  # contract name -> parameter name inside the file
         self.values_mm: dict[str, float] = {}
         self.sources: dict[str, str] = {}  # where each part of the setup came from
@@ -101,13 +123,10 @@ class Part:
         self.material: Material | None = None
         self.confirmed = False
         self.last_result: Result | None = None
-        match = match_family([p.name for p in setup.parameters])
-        if match:
-            self.family, mapping = match
-            by_name = {p.name: p.value for p in setup.parameters}
-            self.file_names = {contract: name for name, contract in mapping.items()}
-            self.values_mm = {contract: by_name[name] for name, contract in mapping.items()}
-            self.sources["dimensions"] = "file"
+        if setup.parameters:
+            self._read_family(family)  # a marker that contradicts the names raises here, on open
+        elif family:
+            self.use_family(family)  # no parameters: the caller's bracket at its baseline
         if setup.supports:
             self.support = ", ".join(f"{s.name} ({s.face_count} face{'s' * (s.face_count != 1)})" for s in setup.supports)
             self.sources["supports"] = "file"
@@ -126,7 +145,9 @@ class Part:
     def missing(self) -> list[str]:
         """Setup the user must supply before confirming."""
         out = []
-        if self.family is None and not self.setup.parameters:
+        if self.candidates:
+            out.append(self._family_question())
+        elif self.family is None and not self.setup.parameters:
             out.append("which bracket this is, so its dimensions are known (use_family)")
         if self.support is None:
             out.append("supports")
@@ -140,7 +161,7 @@ class Part:
     def problems(self) -> list[str]:
         """Blockers that answering questions can't fix inside the emulator."""
         out = []
-        if self.family is None and self.setup.parameters:
+        if self.family is None and self.setup.parameters and not self.candidates:  # a tie is a question, not a blocker
             names = ", ".join(p.name for p in self.setup.parameters)
             out.append(f"The emulator can't rebuild this shape: its parameters ({names}) don't match a known bracket. A Discovery or Ansys engine could.")
         if len(self.setup.forces) > 1:
@@ -167,6 +188,8 @@ class Part:
         src = lambda key: f" [{self.sources[key]}]" if key in self.sources else ""  # noqa: E731
         lines = [f"Part: {Path(self.setup.path).name} ({self.setup.file_type} file)"
                  + (f", {fam.title}" if fam else "") + f". Engine: {self.backend.name}."]
+        if self.candidates:
+            lines.append(f"Bracket: not certain. {self.family_reason}")  # a settled tie is recorded in the assumptions instead
         if self.support:
             lines.append(f"Fixed: {self.support}{src('supports')}" + (f", treated as the {fam.fixed_face}" if fam and self.sources.get("supports") == "file" else ""))
         else:
@@ -200,6 +223,9 @@ class Part:
             "part": self.setup.path,
             "file_type": self.setup.file_type,
             "family": fam.key if fam else None,
+            "family_ambiguous": bool(self.candidates),  # True: ask which of family_candidates it is
+            "family_candidates": [{"key": c.key, "title": c.title} for c in self.candidates],
+            "family_source": self.family_source,
             "engine": self.backend.name,
             "dimensions": [{"name": fam.labels[c], "contract_name": c, "value_mm": v, "low_mm": fam.ranges_mm[c][0],
                             "high_mm": fam.ranges_mm[c][1]} for c, v in self.values_mm.items()] if fam else [],
@@ -215,14 +241,18 @@ class Part:
     # ------------------------------------------------------------ filling gaps (each resets confirmation)
 
     def use_family(self, key: str = "l_bracket_v0") -> None:
-        """For files without parameters: the user confirms which known bracket this is."""
-        if self.setup.parameters:
-            raise SetupError("This file defines its own parameters, so its shape comes from the file.")
+        """The user says which known bracket this is: for files without parameters, or to settle a tie."""
         if key not in FAMILIES:
             raise ValueError(f"Unknown bracket {key!r}. Known: {sorted(FAMILIES)}.")
-        self.family = FAMILIES[key]
-        self.values_mm = dict(self.family.baseline_mm)
-        self.sources["dimensions"] = "family baseline"
+        if self.setup.parameters:  # the dimensions stay the file's; only the reading of them changes
+            try:
+                self._read_family(key)
+            except FamilyMismatch as exc:
+                raise SetupError(f"{exc} This file defines its own parameters, so its shape comes from the file.") from exc
+        else:
+            self.family, self.family_source = FAMILIES[key], "baseline"
+            self.values_mm = dict(self.family.baseline_mm)
+            self.sources["dimensions"] = "family baseline"
         self.confirmed = False
 
     def set_support(self, face: str | None = None) -> None:
@@ -246,9 +276,15 @@ class Part:
     def set_material(self, key: str) -> None:
         self.material, self.sources["material"], self.confirmed = table_material(key), "user", False
 
-    def confirm(self) -> str:
-        """Call only after the user has said the card is right."""
+    def confirm(self, ambiguous_ok: bool = False) -> str:
+        """Call only after the user has said the card is right.
+
+        ambiguous_ok: for unattended runs. Confirms the setup while the bracket is still a tie,
+        which unlocks optimize_candidates only; solve and optimize keep refusing.
+        """
         blockers = self.missing + self.problems
+        if ambiguous_ok:  # the open tie is the one gap an unattended run may leave
+            blockers = [b for b in blockers if b != self._family_question()]
         if blockers:
             raise SetupError("Can't confirm yet. " + " ".join(f"Needed: {b}." if b in self.missing else b for b in blockers))
         self.confirmed = True
@@ -300,8 +336,34 @@ class Part:
             result.warnings.append("Finalists were checked with the fitted power law, not a real solver. Use the CalculiX engine (Role 1) for a real check.")
         if fam.key != "l_bracket_v0":
             result.warnings.append(f"{fam.title}: the GUI's beam equations describe the v0 L-bracket; the numbers above come from the {fam.key} models and engine.")
+        if self.family_source == "candidate":  # the label travels inside the Result, not only beside it
+            result.warnings.insert(0, f"Bracket not certain: this result reads the part as the {fam.title}, but its parameters also fit the "
+                                      f"{family_titles(self.also_fits)}. Ask which bracket it is before using these numbers.")
         self.last_result, self.last_prediction = result, capture.prediction
         return result
+
+    def optimize_candidates(self, objective: str = "mass_kg", direction: str = "minimize", constraints: list | None = None,
+                            vary: list[str] | None = None, n_candidates: int = 2000, n_verify: int = 5) -> list[FamilyResult]:
+        """The unattended path: one optimize per family the file fits, each labelled, none presented as certain.
+
+        A part whose family is known returns its single result with ambiguous False. A tied part
+        (confirm(ambiguous_ok=True) first) returns one entry per candidate with ambiguous True.
+        """
+        self._ready(need_family=False)
+        if self.family is not None:
+            result = self.optimize(objective, direction, constraints, vary, n_candidates, n_verify)
+            self.last_candidates = [FamilyResult(self.family, result, ambiguous=False, prediction=self.last_prediction)]
+            return self.last_candidates
+        out = []
+        for fam in self.candidates:
+            reading = self._as_family(fam)
+            if reading.problems:  # e.g. the file's values sit outside this family's ranges
+                out.append(FamilyResult(fam, None, ambiguous=True, problems=tuple(reading.problems)))
+                continue
+            result = reading.optimize(objective, direction, constraints, vary, n_candidates, n_verify)
+            out.append(FamilyResult(fam, result, ambiguous=True, prediction=reading.last_prediction))
+        self.last_candidates = out  # last_result stays None: no single answer exists yet
+        return out
 
     def save(self, dst: str | Path, values: dict[str, float] | None = None) -> Path:
         """Discovery parts: a .dsco copy with new values. Other types: a .json of values to type in."""
@@ -322,15 +384,48 @@ class Part:
 
     # ------------------------------------------------------------ internals
 
+    def _family_question(self) -> str | None:
+        """The question an open tie puts to the user, naming every candidate; None when there is no tie."""
+        if not self.candidates:
+            return None
+        both = "both" if len(self.candidates) == 2 else "all of them"
+        return (f"which bracket this is, the {family_titles(self.candidates)}: the file's parameters fit {both} "
+                f"and it has no family_code (use_family)")
+
+    def _read_family(self, family: str | None = None) -> None:
+        """Match the file's parameters to a family. A tie nobody settled leaves family None and candidates set."""
+        params = {p.name: p.value for p in self.setup.parameters}  # values too, so a family_code is read
+        match = match_family(params, family=family)
+        self.family, self.family_reason, self.family_source = match.family, match.reason, match.decided_by or None
+        self.candidates = match.candidates if match.ambiguous else ()
+        self.also_fits = tuple(c for c in match.candidates if c is not match.family) if match.family else ()
+        self.file_names = {contract: name for name, contract in match.mapping.items()}
+        self.values_mm = {contract: params[name] for name, contract in match.mapping.items()}  # the marker is never in the mapping
+        if match.family:
+            self.sources["dimensions"] = "file"
+
+    def _as_family(self, fam: Family) -> "Part":
+        """This part read as one candidate, keeping the setup the user confirmed."""
+        reading = Part(self.setup, self.backend, self._predictor_for, family=fam.key)
+        reading.support, reading.force_n, reading.direction, reading.material = self.support, self.force_n, self.direction, self.material
+        reading.sources = {**self.sources, "dimensions": "file"}
+        reading.family_source, reading.confirmed = "candidate", self.confirmed  # a reading, not the user's choice
+        return reading
+
     def _need_family(self) -> Family:
+        if self.candidates:
+            raise SetupError(f"{self.family_reason} Ask the user which it is (use_family), or call optimize_candidates "
+                             "for one labelled result per bracket.")
         if self.family is None:
             raise SetupError("The emulator doesn't know this part's shape yet. " + " ".join(self.problems or ["Ask which bracket it is (use_family)."]))
         return self.family
 
-    def _ready(self) -> None:
+    def _ready(self, need_family: bool = True) -> None:
         if not self.confirmed:
             todo = self.missing + self.problems
             raise SetupError("Confirm the setup with the user first. " + (" ".join(todo) if todo else "Show describe() and call confirm() once they agree."))
+        if need_family:  # a setup confirmed with ambiguous_ok still has no single bracket
+            self._need_family()
 
     def _validated(self, values: dict[str, float]) -> dict[str, float]:
         fam = self._need_family()
@@ -368,6 +463,10 @@ class Part:
         out.append(f"Material {self.material.name} ({self.sources['material']}).")
         if self.sources.get("dimensions") == "family baseline":
             out.append(f"Starting dimensions are the {fam.title} baseline, confirmed by the user.")
+        if self.also_fits:  # the parameter names alone did not decide the bracket
+            how = {"family_code": "the file's family_code says so", "override": "the user said so",
+                   "candidate": "not confirmed, one of several readings"}[self.family_source]
+            out.append(f"Read as the {fam.title} ({how}); the file's parameters also fit the {family_titles(self.also_fits)}.")
         if self.setup.gravity:
             out.append("Self-weight ignored.")
         out.append("Setup confirmed by the user.")

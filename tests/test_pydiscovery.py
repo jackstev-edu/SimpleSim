@@ -28,8 +28,9 @@ def dsco(tmp_path):
 
 def test_file_names_map_to_contract_names():
     found = match_family(["Thickness", "flange_length_mm", "Arm Width (mm)", "hole diameter", "Fillet_Radius"])
-    assert found and found[0] is L_BRACKET_V0
-    assert match_family(["Thickness"]) is None  # a partial match is not this bracket
+    assert found.family is L_BRACKET_V0 and not found.ambiguous and found.mapping["Arm Width (mm)"] == "arm_width_mm"
+    partial = match_family(["Thickness"])  # a partial match is not this bracket
+    assert partial.family is None and not partial.ambiguous and partial.candidates == ()
 
 
 def test_discovery_part_needs_only_confirmation(dsco):

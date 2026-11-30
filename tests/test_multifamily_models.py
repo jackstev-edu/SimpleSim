@@ -148,12 +148,15 @@ def test_refit_reproduces_the_shipped_constants(data):
 
 def test_template_families_are_registered_and_matched():
     assert set(FAMILIES) == set(FAMILY_PARAMS) and len(FAMILIES) == 12
-    found = match_family(["Thickness", "Flange length", "Arm width", "Fillet radius", "Vertical height", "Slot width", "Slot straight length"])
-    assert found and found[0] is TEMPLATE_FAMILIES[T02] and len(found[1]) == 7
+    slot = ["Thickness", "Flange length", "Arm width", "Fillet radius", "Vertical height", "Slot width", "Slot straight length"]
+    found = match_family(slot, family=T02)  # T03 names the same seven, so the names alone are a tie
+    assert found.family is TEMPLATE_FAMILIES[T02] and len(found.mapping) == 7
+    assert match_family(slot).ambiguous and match_family(slot).family is None
     hole = ["Thickness", "Flange length", "Arm width", "Hole diameter", "Fillet radius"]
-    assert match_family(hole)[0].key == "l_bracket_v0"  # the five v0 names stay v0
-    assert match_family(hole + ["Vertical height"])[0].key == "t01_double_hole_v1"  # the double-hole template is the six
-    assert match_family(hole + ["Vertical height", "Gusset thickness", "Gusset length"])[0].key == "l_bracket_gusset_v1"  # not T08: it has no rules on the file
+    assert match_family(hole).family.key == "l_bracket_v0"  # the five v0 names stay v0
+    assert match_family(hole + ["Vertical height"]).family.key == "t01_double_hole_v1"  # the double-hole template is the six
+    gusset = match_family(hole + ["Vertical height", "Gusset thickness", "Gusset length"])  # v1 or T08: never guessed
+    assert gusset.family is None and {c.key for c in gusset.candidates} == {"l_bracket_gusset_v1", "t08_twin_gusset_v1"}
     spec = next(s for s in TOOL_SPECS if s["name"] == "use_family")
     assert set(spec["parameters"]["properties"]["family"]["enum"]) == set(FAMILIES)
 

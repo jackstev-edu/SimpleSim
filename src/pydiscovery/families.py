@@ -6,11 +6,21 @@ Twelve families: the v0 L-bracket, the v1 gusseted bracket (three more dimension
 geometry rules from Role 1's spec, so a design that cannot be built is refused by name) and
 Role 1's ten templates T01 to T10 (src/models/template_families.py carries their tables,
 rules and volumes; the fitted engine carries one power law each).
+
+Parameter names alone cannot tell every family apart. Two pairs share one parameter set: the
+single-slot T02 with the twin-slot T03, and the gusseted v1 with the twin-gusset T08. match_family
+never picks between tied families on its own. A file settles the tie with a constant parameter
+named family_code whose value is the family's number in FAMILY_CODES (Discovery parameters are
+numeric, and the reader reports lengths in mm, so T03 is family_code = 3 mm). A caller can also
+name the family. With neither, the result is flagged ambiguous and lists every candidate, so the
+caller asks the user or runs each candidate. family_code is a marker, not a dimension: it never
+enters a name mapping, a design or a StudySpec.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -149,17 +159,112 @@ assert set(L_BRACKET_V0.labels) == set(PARAM_NAMES)
 assert set(FAMILIES) == set(FAMILY_PARAMS), "every contract family has an emulator family"
 
 
-def match_family(parameter_names: list[str]) -> tuple[Family, dict[str, str]] | None:
-    """The largest family whose every parameter appears in the file, with file name -> contract name."""
-    for family in sorted(FAMILIES.values(), key=lambda f: -len(f.labels)):  # a gusset file also names the five v0 dimensions
+FAMILY_CODE = "family_code"  # the marker parameter a part file carries to name its family
+FAMILY_CODES: dict[str, int] = {  # a template's code is its T number; the two L-brackets sit apart at 100
+    "l_bracket_v0": 100,
+    "l_bracket_gusset_v1": 101,
+    "t01_double_hole_v1": 1,
+    "t02_single_slot_v1": 2,
+    "t03_twin_slot_v1": 3,
+    "t04_rounded_window_v1": 4,
+    "t05_side_notches_v1": 5,
+    "t06_tapered_v1": 6,
+    "t07_stepped_v1": 7,
+    "t08_twin_gusset_v1": 8,
+    "t09_perforated_gusset_v1": 9,
+    "t10_offset_planform_v1": 10,
+}
+_BY_CODE = {code: key for key, code in FAMILY_CODES.items()}
+assert set(FAMILY_CODES) == set(FAMILIES) and len(_BY_CODE) == len(FAMILIES), "one unique code per family"
+
+
+class FamilyMismatch(ValueError):
+    """The file's family_code, or the family the caller named, contradicts the file's parameter names."""
+
+
+@dataclass(frozen=True)
+class FamilyMatch:
+    """What match_family found: one family with its mapping, or the tied candidates and why none was chosen."""
+
+    family: Family | None = None  # the chosen family; None when nothing fits or a tie is open
+    mapping: dict[str, str] = field(default_factory=dict)  # file name -> contract name, never family_code
+    candidates: tuple[Family, ...] = ()  # every family tied at the largest size, chosen one included
+    ambiguous: bool = False  # True: several candidates and no signal picked one
+    reason: str = ""  # how the family was chosen, or why none was
+    decided_by: str = ""  # "names", "family_code" or "override"; empty when no family was chosen
+
+
+def is_family_code(name: str) -> bool:
+    """True for the marker parameter, however the file spells it ('family_code', 'Family code')."""
+    return _norm(name) == _norm(FAMILY_CODE)
+
+
+def family_titles(families: Iterable[Family]) -> str:
+    """'Single-slot bracket T02 or Twin-slot bracket T03', for questions and messages."""
+    titles = [f.title for f in families]
+    return " or ".join([", ".join(titles[:-1]), titles[-1]] if len(titles) > 1 else titles)
+
+
+def match_family(parameters: Iterable[str] | Mapping[str, float], family: str | Family | None = None) -> FamilyMatch:
+    """The family whose every parameter appears in the file, with file name -> contract name.
+
+    parameters: the file's parameter names, or name -> value so a family_code in the file can be read
+    (a bare list of names carries no values, so a marker in it is skipped).
+    family: the caller's own answer. It wins over the marker, as long as the file's parameters fit it.
+    Raises FamilyMismatch when the marker or the named family contradicts the parameter names.
+    """
+    names = list(parameters)
+    values = parameters if isinstance(parameters, Mapping) else {}
+    markers = [n for n in names if is_family_code(n)]  # kept out of every mapping below
+    full: dict[str, dict[str, str]] = {}  # family key -> mapping, for each family named in full
+    for fam in FAMILIES.values():
         mapping = {}
-        for name in parameter_names:
-            contract = family.contract_name(name)
+        for name in names:
+            contract = None if name in markers else fam.contract_name(name)
             if contract:
                 mapping[name] = contract
-        if set(mapping.values()) == set(family.labels):
-            return family, mapping
-    return None
+        if set(mapping.values()) == set(fam.labels):
+            full[fam.key] = mapping
+    size = max((len(FAMILIES[key].labels) for key in full), default=0)  # a gusset file also names the five v0 dimensions
+    tied = tuple(FAMILIES[key] for key in full if len(FAMILIES[key].labels) == size)
+    fits = f"its parameters fit the {family_titles(tied)}" if tied else "its parameters fit no known bracket"
+
+    def chosen(fam: Family, by: str, reason: str) -> FamilyMatch:
+        return FamilyMatch(fam, full[fam.key], tied, False, reason, by)
+
+    if family is not None:  # the caller's answer outranks the file's marker
+        key = family.key if isinstance(family, Family) else family
+        if key not in FAMILIES:
+            raise ValueError(f"Unknown bracket {key!r}. Known: {sorted(FAMILIES)}.")
+        if key not in full or FAMILIES[key] not in tied:  # a smaller family would drop named dimensions
+            raise FamilyMismatch(f"This file can't be read as the {FAMILIES[key].title}: {fits}.")
+        return chosen(FAMILIES[key], "override", f"The caller said this is the {FAMILIES[key].title}.")
+    code = _file_code(markers, values)
+    if code is not None:
+        coded = FAMILIES[_BY_CODE[code]]
+        if coded not in tied:  # the marker and the names disagree: refuse, never guess
+            raise FamilyMismatch(f"The file's {FAMILY_CODE} is {code}, the {coded.title}, but {fits}. Correct the file or name the family.")
+        return chosen(coded, "family_code", f"The file's {FAMILY_CODE} {code} marks it as the {coded.title}.")
+    if not tied:
+        return FamilyMatch(reason="No known bracket has all of its parameters in this file.")
+    if len(tied) == 1:
+        return chosen(tied[0], "names", f"Only the {tied[0].title} has all of its parameters in this file.")
+    return FamilyMatch(candidates=tied, ambiguous=True,
+                       reason=f"The file's parameters fit the {family_titles(tied)} equally and it has no {FAMILY_CODE} to say which.")
+
+
+def _file_code(markers: list[str], values: Mapping[str, float]) -> int | None:
+    """The family code a file carries, or None when it has no marker with a value."""
+    if not markers or not values:
+        return None
+    if len(markers) > 1:
+        raise FamilyMismatch(f"The file has {len(markers)} {FAMILY_CODE} parameters ({', '.join(markers)}); it needs one.")
+    value = float(values[markers[0]])
+    code = round(value)
+    if abs(value - code) > 1e-6 or code not in _BY_CODE:  # a typo must not fall back to guessing
+        known = ", ".join(f"{c} {FAMILIES[k].title}" for c, k in sorted(_BY_CODE.items()))
+        raise FamilyMismatch(f"The file's {FAMILY_CODE} is {value:g}, which is no family's code. Known codes: {known}.")
+    return code
 
 
 def _norm(name: str) -> str:
@@ -167,3 +272,6 @@ def _norm(name: str) -> str:
     name = re.sub(r"\(.*?\)|\[.*?\]", "", name.lower())
     name = re.sub(r"_mm$|\bmm\b", "", name.strip())
     return re.sub(r"[^a-z]", "", name)
+
+
+assert not any(f.contract_name(FAMILY_CODE) for f in FAMILIES.values()), "family_code is a marker, never a dimension"
