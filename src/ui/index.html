@@ -2108,6 +2108,19 @@ function quickReplies(text) {
   // The setup card comes first: it names the safety factor and the material, but asks for neither.
   if (asks("setup") && /\b(right|correct|ok|okay|good|accurate|confirm)\b/.test(low)) return ["Yes, the setup is right", "No, something is off"];
   if (kind === "yesno") return ["Yes", "No"];
+  // Read the question stem before interpreting metrics listed as objective choices.
+  const stem = low.split(/[:–—?]/, 1)[0];
+  const objectiveOptions = ["Minimize mass", "Reduce maximum stress", "Reduce maximum displacement"];
+  if (/\b(?:what|which) (?:should (?:we|the (?:search|study)) optimi[sz]e|(?:optimization |optimisation )?objective)\b/.test(stem)) {
+    const choices = [
+      [/\b(?:(?:lower|minimi[sz]e|reduce) mass|mass reduction)\b/, objectiveOptions[0]],
+      [/\b(?:lower|minimi[sz]e|reduce) (?:maximum |max )?stress\b/, objectiveOptions[1]],
+      [/\b(?:lower|minimi[sz]e|reduce) (?:maximum |max )?(?:displacement|deflection)\b/, objectiveOptions[2]],
+      [/\b(?:higher|maximi[sz]e|increase) (?:safety factor|factor of safety)\b/, "Increase safety factor"],
+    ];
+    const offered = choices.filter(([pattern]) => pattern.test(low)).map(([, label]) => label);
+    return offered.length ? offered : [...objectiveOptions, "Increase safety factor"];
+  }
   if (asks("safety factor")) {
     const named = [...new Set((q.match(/\b\d\.\d\b/g) || []).filter((n) => Number(n) >= 1 && Number(n) <= 5))];
     const picks = named.length ? named : ["1.5", "2.0"];
@@ -2120,7 +2133,7 @@ function quickReplies(text) {
     return ["Vary every dimension", "Vary all except the hole diameter"];
   }
   if (asks("material", "aluminum", "aluminium", "steel", "grade")) return ["Use structural steel", "Use aluminum 6061"];
-  if (asks("objective", "optimi", "minimi", "maximi", "goal")) return ["Minimize mass", "Reduce maximum stress", "Reduce maximum displacement"];
+  if (asks("objective", "optimi", "minimi", "maximi", "goal")) return objectiveOptions;
   if (asks("ansys")) return ["Use ANSYS", "Stay on the fast search"];
   if (asks("direction", "which way")) return ["Straight down", "Along the arm"];
   if (asks("held", "support", "fixed", "clamped", "mounted", "constrain")) return ["Back face fixed to a wall"];
