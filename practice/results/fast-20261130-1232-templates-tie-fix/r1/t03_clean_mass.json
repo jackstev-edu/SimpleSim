@@ -1,0 +1,450 @@
+{
+  "id": "t03_clean_mass",
+  "events": [
+    {
+      "seq": 0,
+      "type": "path",
+      "path": "fast",
+      "reason": "this is the Twin-slot bracket T03, which the team's predictor knows"
+    },
+    {
+      "seq": 1,
+      "type": "tool",
+      "name": "describe_setup",
+      "input": {}
+    },
+    {
+      "seq": 2,
+      "type": "tool_result",
+      "name": "describe_setup",
+      "content": "{\"ok\": true, \"message\": \"Part: t03_clean_mass.dsco (discovery file), Twin-slot bracket T03. Engine: power_law_v0.\\nFixed: not set\\nLoad: not set\\nMaterial: not set\\nDimensions [file]: Thickness 6 mm (4 to 10), Flange length 80 mm (75 to 120), Arm width 40 mm (32 to 60), Fillet radius 4 mm (2 to 8), Vertical height 60 mm (50 to 90), Slot width 8 mm (6 to 10), Slot straight length 13 mm (8 to 18)\\nStill needed: supports; load; material\\nStatus: waiting for the user to confirm this setup\", \"state\": {\"part\": \"<repo>\\\\practice\\\\results\\\\fast-20261130-1232-templates-tie-fix\\\\r1\\\\t03_clean_mass\\\\t03_clean_mass.dsco\", \"file_type\": \"discovery\", \"family\": \"t03_twin_slot_v1\", \"family_ambiguous\": false, \"family_candidates\": [], \"family_source\": \"family_code\", \"engine\": \"power_law_v0\", \"dimensions\": [{\"name\": \"Thickness\", \"contract_name\": \"thickness_mm\", \"value_mm\": 6.0, \"low_mm\": 4.0, \"high_mm\": 10.0}, {\"name\": \"Flange length\", \"contract_name\": \"flange_length_mm\", \"value_mm\": 80.0, \"low_mm\": 75.0, \"high_mm\": 120.0}, {\"name\": \"Arm width\", \"contract_name\": \"arm_width_mm\", \"value_mm\": 40.0, \"low_mm\": 32.0, \"high_mm\": 60.0}, {\"name\": \"Fillet radius\", \"contract_name\": \"fillet_radius_mm\", \"value_mm\": 4.0, \"low_mm\": 2.0, \"high_mm\": 8.0}, {\"name\": \"Vertical height\", \"contract_name\": \"vertical_height_mm\", \"value_mm\": 60.0, \"low_mm\": 50.0, \"high_mm\": 90.0}, {\"name\": \"Slot width\", \"contract_name\": \"slot_width_mm\", \"value_mm\": 8.0, \"low_mm\": 6.0, \"high_mm\": 10.0}, {\"name\": \"Slot straight length\", \"contract_name\": \"slot_straight_length_mm\", \"value_mm\": 13.0, \"low_mm\": 8.0, \"high_mm\": 18.0}], \"support\": null, \"load\": null, \"material\": null, \"sources\": {\"dimensions\": \"file\"}, \"missing\": [\"supports\", \"load\", \"material\"], \"problems\": [], \"confirmed\": false}}",
+      "is_error": false
+    },
+    {
+      "seq": 3,
+      "type": "text",
+      "text": "The open file is a Twin-slot bracket T03. Its dimensions are: thickness 6 mm, flange length 80 mm, arm width 40 mm, fillet radius 4 mm, vertical height 60 mm, slot width 8 mm, and slot straight length 13 mm. The allowed ranges are shown in the setup card from the file.\n\nThe support, load, and material haven\u2019t been set. First, which face is holding the bracket fixed?"
+    },
+    {
+      "seq": 4,
+      "type": "student",
+      "text": "This is a twin-slot steel bracket, bolted to a wall by the back face of its upright leg. 500 N acts straight down on the free end of the flange. Safety factor 1.5. Make it as light as possible."
+    },
+    {
+      "seq": 5,
+      "type": "tool",
+      "name": "set_support",
+      "input": {
+        "face": "back face at X = 0"
+      }
+    },
+    {
+      "seq": 6,
+      "type": "tool_result",
+      "name": "set_support",
+      "content": "{\"ok\": true, \"message\": \"Part: t03_clean_mass.dsco (discovery file), Twin-slot bracket T03. Engine: power_law_v0.\\nFixed: back face at X = 0 [user]\\nLoad: not set\\nMaterial: not set\\nDimensions [file]: Thickness 6 mm (4 to 10), Flange length 80 mm (75 to 120), Arm width 40 mm (32 to 60), Fillet radius 4 mm (2 to 8), Vertical height 60 mm (50 to 90), Slot width 8 mm (6 to 10), Slot straight length 13 mm (8 to 18)\\nStill needed: load; material\\nStatus: waiting for the user to confirm this setup\", \"state\": {\"part\": \"<repo>\\\\practice\\\\results\\\\fast-20261130-1232-templates-tie-fix\\\\r1\\\\t03_clean_mass\\\\t03_clean_mass.dsco\", \"file_type\": \"discovery\", \"family\": \"t03_twin_slot_v1\", \"family_ambiguous\": false, \"family_candidates\": [], \"family_source\": \"family_code\", \"engine\": \"power_law_v0\", \"dimensions\": [{\"name\": \"Thickness\", \"contract_name\": \"thickness_mm\", \"value_mm\": 6.0, \"low_mm\": 4.0, \"high_mm\": 10.0}, {\"name\": \"Flange length\", \"contract_name\": \"flange_length_mm\", \"value_mm\": 80.0, \"low_mm\": 75.0, \"high_mm\": 120.0}, {\"name\": \"Arm width\", \"contract_name\": \"arm_width_mm\", \"value_mm\": 40.0, \"low_mm\": 32.0, \"high_mm\": 60.0}, {\"name\": \"Fillet radius\", \"contract_name\": \"fillet_radius_mm\", \"value_mm\": 4.0, \"low_mm\": 2.0, \"high_mm\": 8.0}, {\"name\": \"Vertical height\", \"contract_name\": \"vertical_height_mm\", \"value_mm\": 60.0, \"low_mm\": 50.0, \"high_mm\": 90.0}, {\"name\": \"Slot width\", \"contract_name\": \"slot_width_mm\", \"value_mm\": 8.0, \"low_mm\": 6.0, \"high_mm\": 10.0}, {\"name\": \"Slot straight length\", \"contract_name\": \"slot_straight_length_mm\", \"value_mm\": 13.0, \"low_mm\": 8.0, \"high_mm\": 18.0}], \"support\": \"back face at X = 0\", \"load\": null, \"material\": null, \"sources\": {\"dimensions\": \"file\", \"supports\": \"user\"}, \"missing\": [\"load\", \"material\"], \"problems\": [], \"confirmed\": false}}",
+      "is_error": false
+    },
+    {
+      "seq": 7,
+      "type": "tool",
+      "name": "set_load",
+      "input": {
+        "force_n": 500,
+        "direction": [
+          0,
+          -1,
+          0
+        ]
+      }
+    },
+    {
+      "seq": 8,
+      "type": "tool_result",
+      "name": "set_load",
+      "content": "{\"ok\": true, \"message\": \"Part: t03_clean_mass.dsco (discovery file), Twin-slot bracket T03. Engine: power_law_v0.\\nFixed: back face at X = 0 [user]\\nLoad: 500 N along -Y on the free-end face at max X [user]\\nMaterial: not set\\nDimensions [file]: Thickness 6 mm (4 to 10), Flange length 80 mm (75 to 120), Arm width 40 mm (32 to 60), Fillet radius 4 mm (2 to 8), Vertical height 60 mm (50 to 90), Slot width 8 mm (6 to 10), Slot straight length 13 mm (8 to 18)\\nStill needed: material\\nStatus: waiting for the user to confirm this setup\", \"state\": {\"part\": \"<repo>\\\\practice\\\\results\\\\fast-20261130-1232-templates-tie-fix\\\\r1\\\\t03_clean_mass\\\\t03_clean_mass.dsco\", \"file_type\": \"discovery\", \"family\": \"t03_twin_slot_v1\", \"family_ambiguous\": false, \"family_candidates\": [], \"family_source\": \"family_code\", \"engine\": \"power_law_v0\", \"dimensions\": [{\"name\": \"Thickness\", \"contract_name\": \"thickness_mm\", \"value_mm\": 6.0, \"low_mm\": 4.0, \"high_mm\": 10.0}, {\"name\": \"Flange length\", \"contract_name\": \"flange_length_mm\", \"value_mm\": 80.0, \"low_mm\": 75.0, \"high_mm\": 120.0}, {\"name\": \"Arm width\", \"contract_name\": \"arm_width_mm\", \"value_mm\": 40.0, \"low_mm\": 32.0, \"high_mm\": 60.0}, {\"name\": \"Fillet radius\", \"contract_name\": \"fillet_radius_mm\", \"value_mm\": 4.0, \"low_mm\": 2.0, \"high_mm\": 8.0}, {\"name\": \"Vertical height\", \"contract_name\": \"vertical_height_mm\", \"value_mm\": 60.0, \"low_mm\": 50.0, \"high_mm\": 90.0}, {\"name\": \"Slot width\", \"contract_name\": \"slot_width_mm\", \"value_mm\": 8.0, \"low_mm\": 6.0, \"high_mm\": 10.0}, {\"name\": \"Slot straight length\", \"contract_name\": \"slot_straight_length_mm\", \"value_mm\": 13.0, \"low_mm\": 8.0, \"high_mm\": 18.0}], \"support\": \"back face at X = 0\", \"load\": {\"force_n\": 500.0, \"direction\": [0.0, -1.0, 0.0]}, \"material\": null, \"sources\": {\"dimensions\": \"file\", \"supports\": \"user\", \"load\": \"user\"}, \"missing\": [\"material\"], \"problems\": [], \"confirmed\": false}}",
+      "is_error": false
+    },
+    {
+      "seq": 9,
+      "type": "tool",
+      "name": "record_study_inputs",
+      "input": {
+        "safety_factor": 1.5,
+        "objective": "mass_kg",
+        "direction": "minimize"
+      }
+    },
+    {
+      "seq": 10,
+      "type": "tool_result",
+      "name": "record_study_inputs",
+      "content": "{\"ok\": true, \"inputs\": {\"safety_factor\": 1.5, \"objective\": \"mass_kg\", \"direction\": \"minimize\", \"limits\": [], \"vary\": null}}",
+      "is_error": false
+    },
+    {
+      "seq": 11,
+      "type": "text",
+      "text": "The support and load are set: the back face at X = 0 is fixed, and 500 N acts straight down at the free end. I\u2019ve recorded safety factor 1.5 and the goal of minimizing mass.\n\nFor the fast search, \u201csteel\u201d means structural steel. Please confirm that grade. Since your goal is a lighter bracket, aluminum 6061 is another fast-search option; the ANSYS search offers more materials. Say \u201cuse ANSYS\u201d to switch."
+    },
+    {
+      "seq": 12,
+      "type": "student",
+      "text": "Structural steel. I\u2019m not switching to ANSYS."
+    },
+    {
+      "seq": 13,
+      "type": "tool",
+      "name": "set_material",
+      "input": {
+        "material": "structural_steel"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "tool_result",
+      "name": "set_material",
+      "content": "{\"ok\": true, \"message\": \"Part: t03_clean_mass.dsco (discovery file), Twin-slot bracket T03. Engine: power_law_v0.\\nFixed: back face at X = 0 [user]\\nLoad: 500 N along -Y on the free-end face at max X [user]\\nMaterial: Structural steel, E 200,000 MPa, yield 250 MPa, density 7850 kg/m3 [user]\\nDimensions [file]: Thickness 6 mm (4 to 10), Flange length 80 mm (75 to 120), Arm width 40 mm (32 to 60), Fillet radius 4 mm (2 to 8), Vertical height 60 mm (50 to 90), Slot width 8 mm (6 to 10), Slot straight length 13 mm (8 to 18)\\nStill needed: nothing\\nStatus: waiting for the user to confirm this setup\", \"state\": {\"part\": \"<repo>\\\\practice\\\\results\\\\fast-20261130-1232-templates-tie-fix\\\\r1\\\\t03_clean_mass\\\\t03_clean_mass.dsco\", \"file_type\": \"discovery\", \"family\": \"t03_twin_slot_v1\", \"family_ambiguous\": false, \"family_candidates\": [], \"family_source\": \"family_code\", \"engine\": \"power_law_v0\", \"dimensions\": [{\"name\": \"Thickness\", \"contract_name\": \"thickness_mm\", \"value_mm\": 6.0, \"low_mm\": 4.0, \"high_mm\": 10.0}, {\"name\": \"Flange length\", \"contract_name\": \"flange_length_mm\", \"value_mm\": 80.0, \"low_mm\": 75.0, \"high_mm\": 120.0}, {\"name\": \"Arm width\", \"contract_name\": \"arm_width_mm\", \"value_mm\": 40.0, \"low_mm\": 32.0, \"high_mm\": 60.0}, {\"name\": \"Fillet radius\", \"contract_name\": \"fillet_radius_mm\", \"value_mm\": 4.0, \"low_mm\": 2.0, \"high_mm\": 8.0}, {\"name\": \"Vertical height\", \"contract_name\": \"vertical_height_mm\", \"value_mm\": 60.0, \"low_mm\": 50.0, \"high_mm\": 90.0}, {\"name\": \"Slot width\", \"contract_name\": \"slot_width_mm\", \"value_mm\": 8.0, \"low_mm\": 6.0, \"high_mm\": 10.0}, {\"name\": \"Slot straight length\", \"contract_name\": \"slot_straight_length_mm\", \"value_mm\": 13.0, \"low_mm\": 8.0, \"high_mm\": 18.0}], \"support\": \"back face at X = 0\", \"load\": {\"force_n\": 500.0, \"direction\": [0.0, -1.0, 0.0]}, \"material\": {\"name\": \"Structural steel\", \"youngs_mpa\": 200000.0, \"poisson\": 0.3, \"yield_mpa\": 250.0, \"ultimate_mpa\": null, \"density_kg_m3\": 7849.999999999999}, \"sources\": {\"dimensions\": \"file\", \"supports\": \"user\", \"load\": \"user\", \"material\": \"user\"}, \"missing\": [], \"problems\": [], \"confirmed\": false}}",
+      "is_error": false
+    },
+    {
+      "seq": 15,
+      "type": "text",
+      "text": "Structural steel is set. Which dimensions may change in the search? You can name specific ones, or say all of them.\n\nI\u2019ll use the fast search because you\u2019ve chosen not to switch to ANSYS. Say \u201cuse ANSYS\u201d to switch."
+    },
+    {
+      "seq": 16,
+      "type": "student",
+      "text": "All dimensions may change."
+    },
+    {
+      "seq": 17,
+      "type": "tool",
+      "name": "record_study_inputs",
+      "input": {
+        "vary": [
+          "Thickness",
+          "Flange length",
+          "Arm width",
+          "Fillet radius",
+          "Vertical height",
+          "Slot width",
+          "Slot straight length"
+        ]
+      }
+    },
+    {
+      "seq": 18,
+      "type": "tool_result",
+      "name": "record_study_inputs",
+      "content": "{\"ok\": true, \"inputs\": {\"safety_factor\": 1.5, \"objective\": \"mass_kg\", \"direction\": \"minimize\", \"limits\": [], \"vary\": [\"Thickness\", \"Flange length\", \"Arm width\", \"Fillet radius\", \"Vertical height\", \"Slot width\", \"Slot straight length\"]}}",
+      "is_error": false
+    },
+    {
+      "seq": 19,
+      "type": "tool",
+      "name": "describe_setup",
+      "input": {}
+    },
+    {
+      "seq": 20,
+      "type": "tool_result",
+      "name": "describe_setup",
+      "content": "{\"ok\": true, \"message\": \"Part: t03_clean_mass.dsco (discovery file), Twin-slot bracket T03. Engine: power_law_v0.\\nFixed: back face at X = 0 [user]\\nLoad: 500 N along -Y on the free-end face at max X [user]\\nMaterial: Structural steel, E 200,000 MPa, yield 250 MPa, density 7850 kg/m3 [user]\\nDimensions [file]: Thickness 6 mm (4 to 10), Flange length 80 mm (75 to 120), Arm width 40 mm (32 to 60), Fillet radius 4 mm (2 to 8), Vertical height 60 mm (50 to 90), Slot width 8 mm (6 to 10), Slot straight length 13 mm (8 to 18)\\nStill needed: nothing\\nStatus: waiting for the user to confirm this setup\", \"state\": {\"part\": \"<repo>\\\\practice\\\\results\\\\fast-20261130-1232-templates-tie-fix\\\\r1\\\\t03_clean_mass\\\\t03_clean_mass.dsco\", \"file_type\": \"discovery\", \"family\": \"t03_twin_slot_v1\", \"family_ambiguous\": false, \"family_candidates\": [], \"family_source\": \"family_code\", \"engine\": \"power_law_v0\", \"dimensions\": [{\"name\": \"Thickness\", \"contract_name\": \"thickness_mm\", \"value_mm\": 6.0, \"low_mm\": 4.0, \"high_mm\": 10.0}, {\"name\": \"Flange length\", \"contract_name\": \"flange_length_mm\", \"value_mm\": 80.0, \"low_mm\": 75.0, \"high_mm\": 120.0}, {\"name\": \"Arm width\", \"contract_name\": \"arm_width_mm\", \"value_mm\": 40.0, \"low_mm\": 32.0, \"high_mm\": 60.0}, {\"name\": \"Fillet radius\", \"contract_name\": \"fillet_radius_mm\", \"value_mm\": 4.0, \"low_mm\": 2.0, \"high_mm\": 8.0}, {\"name\": \"Vertical height\", \"contract_name\": \"vertical_height_mm\", \"value_mm\": 60.0, \"low_mm\": 50.0, \"high_mm\": 90.0}, {\"name\": \"Slot width\", \"contract_name\": \"slot_width_mm\", \"value_mm\": 8.0, \"low_mm\": 6.0, \"high_mm\": 10.0}, {\"name\": \"Slot straight length\", \"contract_name\": \"slot_straight_length_mm\", \"value_mm\": 13.0, \"low_mm\": 8.0, \"high_mm\": 18.0}], \"support\": \"back face at X = 0\", \"load\": {\"force_n\": 500.0, \"direction\": [0.0, -1.0, 0.0]}, \"material\": {\"name\": \"Structural steel\", \"youngs_mpa\": 200000.0, \"poisson\": 0.3, \"yield_mpa\": 250.0, \"ultimate_mpa\": null, \"density_kg_m3\": 7849.999999999999}, \"sources\": {\"dimensions\": \"file\", \"supports\": \"user\", \"load\": \"user\", \"material\": \"user\"}, \"missing\": [], \"problems\": [], \"confirmed\": false}}",
+      "is_error": false
+    },
+    {
+      "seq": 21,
+      "type": "text",
+      "text": "Here\u2019s the setup to confirm:\n\n- Twin-slot T03 bracket, structural steel\n- Fixed at the back face at X = 0\n- 500 N straight down at the free end\n- Safety factor: 1.5\n- Objective: minimize mass\n- All dimensions may change within their listed ranges\n\nIs this setup right? I\u2019ll start the search after you confirm."
+    },
+    {
+      "seq": 22,
+      "type": "student",
+      "text": "OK, go ahead."
+    },
+    {
+      "seq": 23,
+      "type": "tool",
+      "name": "confirm_setup",
+      "input": {}
+    },
+    {
+      "seq": 24,
+      "type": "tool_result",
+      "name": "confirm_setup",
+      "content": "{\"ok\": true, \"message\": \"Setup confirmed.\\nPart: t03_clean_mass.dsco (discovery file), Twin-slot bracket T03. Engine: power_law_v0.\\nFixed: back face at X = 0 [user]\\nLoad: 500 N along -Y on the free-end face at max X [user]\\nMaterial: Structural steel, E 200,000 MPa, yield 250 MPa, density 7850 kg/m3 [user]\\nDimensions [file]: Thickness 6 mm (4 to 10), Flange length 80 mm (75 to 120), Arm width 40 mm (32 to 60), Fillet radius 4 mm (2 to 8), Vertical height 60 mm (50 to 90), Slot width 8 mm (6 to 10), Slot straight length 13 mm (8 to 18)\\nStill needed: nothing\\nStatus: confirmed by the user\", \"state\": {\"part\": \"<repo>\\\\practice\\\\results\\\\fast-20261130-1232-templates-tie-fix\\\\r1\\\\t03_clean_mass\\\\t03_clean_mass.dsco\", \"file_type\": \"discovery\", \"family\": \"t03_twin_slot_v1\", \"family_ambiguous\": false, \"family_candidates\": [], \"family_source\": \"family_code\", \"engine\": \"power_law_v0\", \"dimensions\": [{\"name\": \"Thickness\", \"contract_name\": \"thickness_mm\", \"value_mm\": 6.0, \"low_mm\": 4.0, \"high_mm\": 10.0}, {\"name\": \"Flange length\", \"contract_name\": \"flange_length_mm\", \"value_mm\": 80.0, \"low_mm\": 75.0, \"high_mm\": 120.0}, {\"name\": \"Arm width\", \"contract_name\": \"arm_width_mm\", \"value_mm\": 40.0, \"low_mm\": 32.0, \"high_mm\": 60.0}, {\"name\": \"Fillet radius\", \"contract_name\": \"fillet_radius_mm\", \"value_mm\": 4.0, \"low_mm\": 2.0, \"high_mm\": 8.0}, {\"name\": \"Vertical height\", \"contract_name\": \"vertical_height_mm\", \"value_mm\": 60.0, \"low_mm\": 50.0, \"high_mm\": 90.0}, {\"name\": \"Slot width\", \"contract_name\": \"slot_width_mm\", \"value_mm\": 8.0, \"low_mm\": 6.0, \"high_mm\": 10.0}, {\"name\": \"Slot straight length\", \"contract_name\": \"slot_straight_length_mm\", \"value_mm\": 13.0, \"low_mm\": 8.0, \"high_mm\": 18.0}], \"support\": \"back face at X = 0\", \"load\": {\"force_n\": 500.0, \"direction\": [0.0, -1.0, 0.0]}, \"material\": {\"name\": \"Structural steel\", \"youngs_mpa\": 200000.0, \"poisson\": 0.3, \"yield_mpa\": 250.0, \"ultimate_mpa\": null, \"density_kg_m3\": 7849.999999999999}, \"sources\": {\"dimensions\": \"file\", \"supports\": \"user\", \"load\": \"user\", \"material\": \"user\"}, \"missing\": [], \"problems\": [], \"confirmed\": true}}",
+      "is_error": false
+    },
+    {
+      "seq": 25,
+      "type": "tool",
+      "name": "optimize_design",
+      "input": {
+        "objective": "mass_kg",
+        "direction": "minimize",
+        "constraints": [
+          {
+            "metric": "safety_factor",
+            "op": ">=",
+            "value": 1.5
+          }
+        ],
+        "vary": [
+          "Thickness",
+          "Flange length",
+          "Arm width",
+          "Fillet radius",
+          "Vertical height",
+          "Slot width",
+          "Slot straight length"
+        ],
+        "n_verify": 5
+      }
+    },
+    {
+      "seq": 26,
+      "type": "tool_result",
+      "name": "optimize_design",
+      "content": "Recommended pl-0-01983: mass 0.225 kg (-6% vs baseline), safety factor 1.68, displacement 0.322 mm. Binding constraint: safety_factor >= 1.5. Verified with power_law_t03_twin_slot_v1.\n\nExplanation for the user:\nThe baseline does not meet the safety-factor limit of at least 1.5. I recommend design pl-0-01983: it meets the limit with a safety factor of 1.68 and weighs 0.225 kg, compared with the baseline\u2019s 0.239 kg. Safety factor is the binding constraint\u2014the design must meet or exceed 1.5, and this design is above that limit. Its trade-off is a thicker bracket and narrower arm than the baseline. Enter these values in Ansys Discovery: thickness 7.257 mm; flange length 77.307 mm; arm width 32.715 mm; fillet radius 4.686 mm; vertical height 60.602 mm; slot width 8.860 mm; slot straight length 12.858 mm.",
+      "is_error": false
+    },
+    {
+      "seq": 27,
+      "type": "text",
+      "text": "The baseline does not meet the safety-factor limit of at least 1.5. The recommended design, **pl-0-01983**, meets the limit with a safety factor of 1.68 and weighs 0.225 kg, compared with the baseline\u2019s 0.239 kg. Safety factor is the binding constraint. The trade-off is a thicker bracket and narrower arm than the baseline.\n\nRecommended dimensions:\n- Thickness: 7.257 mm\n- Flange length: 77.307 mm\n- Arm width: 32.715 mm\n- Fillet radius: 4.686 mm\n- Vertical height: 60.602 mm\n- Slot width: 8.860 mm\n- Slot straight length: 12.858 mm\n\nThe search reports verification with `power_law_t03_twin_slot_v1`."
+    }
+  ],
+  "result": {
+    "schema_version": "0.2.0",
+    "spec": {
+      "schema_version": "0.2.0",
+      "bracket_family": "t03_twin_slot_v1",
+      "objective": {
+        "metric": "mass_kg",
+        "direction": "minimize"
+      },
+      "constraints": [
+        {
+          "metric": "safety_factor",
+          "op": ">=",
+          "value": 1.5
+        }
+      ],
+      "parameters": [
+        {
+          "name": "thickness_mm",
+          "low_mm": 4.0,
+          "high_mm": 10.0
+        },
+        {
+          "name": "flange_length_mm",
+          "low_mm": 75.0,
+          "high_mm": 120.0
+        },
+        {
+          "name": "arm_width_mm",
+          "low_mm": 32.0,
+          "high_mm": 60.0
+        },
+        {
+          "name": "fillet_radius_mm",
+          "low_mm": 2.0,
+          "high_mm": 8.0
+        },
+        {
+          "name": "vertical_height_mm",
+          "low_mm": 50.0,
+          "high_mm": 90.0
+        },
+        {
+          "name": "slot_width_mm",
+          "low_mm": 6.0,
+          "high_mm": 10.0
+        },
+        {
+          "name": "slot_straight_length_mm",
+          "low_mm": 8.0,
+          "high_mm": 18.0
+        }
+      ],
+      "load": {
+        "force_n": 500.0,
+        "angle_deg": -90.0
+      },
+      "material_key": "structural_steel",
+      "n_candidates": 2000,
+      "n_verify": 5,
+      "assumptions": [
+        "Load 500 N along -Y on the free-end face at max X (user).",
+        "Material Structural steel (user).",
+        "Read as the Twin-slot bracket T03 (the file's family_code says so); the file's parameters also fit the Single-slot bracket T02.",
+        "Setup confirmed by the user."
+      ]
+    },
+    "baseline": {
+      "design_id": "baseline",
+      "design": {
+        "thickness_mm": 6.0,
+        "flange_length_mm": 80.0,
+        "arm_width_mm": 40.0,
+        "fillet_radius_mm": 4.0,
+        "vertical_height_mm": 60.0,
+        "slot_width_mm": 8.0,
+        "slot_straight_length_mm": 13.0
+      },
+      "source": "power_law_t03_twin_slot_v1",
+      "mass_kg": 0.23900235117960067,
+      "max_stress_mpa": 185.67521672806015,
+      "max_disp_mm": 0.5138221383536256,
+      "safety_factor": 1.3464370980977494,
+      "feasible": false,
+      "violated": [
+        "safety_factor >= 1.5"
+      ]
+    },
+    "recommended": {
+      "design_id": "pl-0-01983",
+      "design": {
+        "thickness_mm": 7.257493971576581,
+        "flange_length_mm": 77.30665293602078,
+        "arm_width_mm": 32.715102072881635,
+        "fillet_radius_mm": 4.686323217380076,
+        "vertical_height_mm": 60.60226704956454,
+        "slot_width_mm": 8.8597921480224,
+        "slot_straight_length_mm": 12.858083858796135
+      },
+      "source": "power_law_t03_twin_slot_v1",
+      "mass_kg": 0.2247165013619776,
+      "max_stress_mpa": 148.5963452828715,
+      "max_disp_mm": 0.32230119005026797,
+      "safety_factor": 1.6824101529825253,
+      "feasible": true,
+      "violated": []
+    },
+    "finalists": [
+      {
+        "design_id": "pl-0-01983",
+        "design": {
+          "thickness_mm": 7.257493971576581,
+          "flange_length_mm": 77.30665293602078,
+          "arm_width_mm": 32.715102072881635,
+          "fillet_radius_mm": 4.686323217380076,
+          "vertical_height_mm": 60.60226704956454,
+          "slot_width_mm": 8.8597921480224,
+          "slot_straight_length_mm": 12.858083858796135
+        },
+        "source": "power_law_t03_twin_slot_v1",
+        "mass_kg": 0.2247165013619776,
+        "max_stress_mpa": 148.5963452828715,
+        "max_disp_mm": 0.32230119005026797,
+        "safety_factor": 1.6824101529825253,
+        "feasible": true,
+        "violated": []
+      },
+      {
+        "design_id": "pl-0-00627",
+        "design": {
+          "thickness_mm": 6.133822518290716,
+          "flange_length_mm": 83.0771857570754,
+          "arm_width_mm": 40.096978924406386,
+          "fillet_radius_mm": 7.483697464264685,
+          "vertical_height_mm": 51.237268198311156,
+          "slot_width_mm": 7.488041540445034,
+          "slot_straight_length_mm": 14.566073444784376
+        },
+        "source": "power_law_t03_twin_slot_v1",
+        "mass_kg": 0.2365155642506035,
+        "max_stress_mpa": 153.90400335383814,
+        "max_disp_mm": 0.5099819807104109,
+        "safety_factor": 1.6243891942513617,
+        "feasible": true,
+        "violated": []
+      },
+      {
+        "design_id": "pl-0-00424",
+        "design": {
+          "thickness_mm": 7.4631876939195445,
+          "flange_length_mm": 75.62774219855599,
+          "arm_width_mm": 32.531987023804106,
+          "fillet_radius_mm": 4.968777719447011,
+          "vertical_height_mm": 64.11915176537414,
+          "slot_width_mm": 8.381608823593545,
+          "slot_straight_length_mm": 9.045624562430621
+        },
+        "source": "power_law_t03_twin_slot_v1",
+        "mass_kg": 0.2381265536294795,
+        "max_stress_mpa": 135.77927548906908,
+        "max_disp_mm": 0.2703808860553613,
+        "safety_factor": 1.8412235527072485,
+        "feasible": true,
+        "violated": []
+      },
+      {
+        "design_id": "pl-0-00510",
+        "design": {
+          "thickness_mm": 7.623217946444516,
+          "flange_length_mm": 78.89715216252321,
+          "arm_width_mm": 32.422075192345744,
+          "fillet_radius_mm": 5.341880689334654,
+          "vertical_height_mm": 62.231381381481214,
+          "slot_width_mm": 6.6649344672553,
+          "slot_straight_length_mm": 15.572992558746353
+        },
+        "source": "power_law_t03_twin_slot_v1",
+        "mass_kg": 0.2439889576303105,
+        "max_stress_mpa": 132.36447465433443,
+        "max_disp_mm": 0.2878763228090273,
+        "safety_factor": 1.8887243019916558,
+        "feasible": true,
+        "violated": []
+      },
+      {
+        "design_id": "pl-0-00602",
+        "design": {
+          "thickness_mm": 8.059626779467477,
+          "flange_length_mm": 75.34726019084835,
+          "arm_width_mm": 36.515901107230675,
+          "fillet_radius_mm": 5.9916254897431775,
+          "vertical_height_mm": 51.279010562074255,
+          "slot_width_mm": 9.706668881469879,
+          "slot_straight_length_mm": 17.879444617605948
+        },
+        "source": "power_law_t03_twin_slot_v1",
+        "mass_kg": 0.24480781363109122,
+        "max_stress_mpa": 99.59631642817816,
+        "max_disp_mm": 0.19192380204357945,
+        "safety_factor": 2.5101329945297963,
+        "feasible": true,
+        "violated": []
+      }
+    ],
+    "binding_constraint": "safety_factor >= 1.5",
+    "sensitivities": {
+      "thickness_mm": 0.051685536826689096,
+      "flange_length_mm": 0.3926789497265432,
+      "arm_width_mm": 0.39668280929397565,
+      "fillet_radius_mm": 0.21693310696283097,
+      "vertical_height_mm": -0.010379653810025903,
+      "slot_width_mm": -0.04460476580048548,
+      "slot_straight_length_mm": 0.2642021507713829
+    },
+    "explanation": "Recommended pl-0-01983: mass 0.225 kg (-6% vs baseline), safety factor 1.68, displacement 0.322 mm. Binding constraint: safety_factor >= 1.5. Verified with power_law_t03_twin_slot_v1.",
+    "discovery_values": {
+      "thickness_mm": 7.257493971576581,
+      "flange_length_mm": 77.30665293602078,
+      "arm_width_mm": 32.715102072881635,
+      "fillet_radius_mm": 4.686323217380076,
+      "vertical_height_mm": 60.60226704956454,
+      "slot_width_mm": 8.8597921480224,
+      "slot_straight_length_mm": 12.858083858796135
+    },
+    "warnings": [
+      "power-law surrogate fitted to 80 CalculiX runs of t03_twin_slot_v1; see docs/models.md for its error",
+      "Finalists were checked with the fitted power law, not a real solver. Use the CalculiX engine (Role 1) for a real check.",
+      "Twin-slot bracket T03: the GUI's beam equations describe the v0 L-bracket; the numbers above come from the t03_twin_slot_v1 models and engine."
+    ]
+  },
+  "stopped": null,
+  "seconds": 39.6
+}
