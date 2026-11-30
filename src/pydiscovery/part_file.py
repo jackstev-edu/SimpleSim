@@ -21,7 +21,9 @@ from xml.sax.saxutils import escape
 
 from pydantic import BaseModel, Field
 
-DOC = "SpaceClaim/document.xml"
+from .families import is_family_code
+
+DOC ="SpaceClaim/document.xml"
 DISCO = "SpaceClaim/Discovery/"
 PHYSICS = "Ansys.Disco.Physics.Nominal.Persistence."
 BOM = b"\xef\xbb\xbf"
@@ -116,7 +118,9 @@ class PartSetup(BaseModel):
             lines.append("Material: not set")
         lines.append(f"Gravity: {'on' if self.gravity else 'off'}")
         unit = {"length": "mm", "angle": "deg"}
-        lines.append("Can change: " + (", ".join(f"{p.name} = {p.value:g} {unit[p.kind]}" for p in self.parameters) or "nothing named yet"))
+        dims = [p for p in self.parameters if not is_family_code(p.name)]  # the marker is a constant, not a dimension
+        lines.append("Can change: " + (", ".join(f"{p.name} = {p.value:g} {unit[p.kind]}" for p in dims) or "nothing named yet"))
+        lines += [f"Family code: {p.value:g} (marks which bracket this is)" for p in self.parameters if is_family_code(p.name)]
         if self.named_groups:
             lines.append("Named groups: " + ", ".join(self.named_groups))
         if self.goals:

@@ -29,7 +29,8 @@ TOOL_SPECS = [
     _spec("open_part", "Open a part file (.dsco, .scdocx, .scdoc, .step). Returns the setup card and what is missing.",
           {"path": {"type": "string"}}, ["path"]),
     _spec("describe_setup", "Show the current setup card: supports, load, material, dimensions, what is missing."),
-    _spec("use_family", "For files with no parameters: after the user confirms which known bracket it is.",
+    _spec("use_family", "After the user says which known bracket it is: for a file with no parameters, or when the card "
+                        "says the bracket is not certain because the parameters fit several. Name the candidates and ask; never pick one.",
           {"family": {"type": "string", "enum": list(FAMILIES)}}, ["family"]),
     _spec("set_support", "Fix the part at a face. Only after the user says where it is held.", {"face": {"type": "string"}}),
     _spec("set_load", "Set the load in newtons, and optionally a direction vector. Only values the user gave.",
@@ -84,7 +85,10 @@ class PyDiscoveryTools:
         return self._card()
 
     def _use_family(self, family: str) -> dict:
-        self._need_part().use_family(family)
+        part = self._need_part()
+        part.use_family(family)
+        if part.setup.parameters:  # a tie settled by the user: the file's own values stay
+            return self._card(f"Reading the file's dimensions as the {part.family.title}, as the user said.")
         return self._card("Using the baseline dimensions of that bracket.")
 
     def _set_support(self, face: str | None = None) -> dict:

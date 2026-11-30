@@ -30,9 +30,12 @@ def dsco(tmp_path):
 
 def test_family_matches_the_contracts_and_wins_over_v0():
     assert tuple(L_BRACKET_GUSSET_V1.labels) == FAMILY_PARAMS[V1] and tuple(L_BRACKET_V0.labels) == FAMILY_PARAMS["l_bracket_v0"]
-    found = match_family(["Thickness", "Flange length", "Arm width", "Hole diameter", "Fillet radius", "Vertical Height (mm)", "gusset_thickness_mm", "Gusset length"])
-    assert found and found[0] is L_BRACKET_GUSSET_V1 and len(found[1]) == 8
-    assert match_family(["Thickness", "Flange length", "Arm width", "Hole diameter", "Fillet radius"])[0] is L_BRACKET_V0  # a v0 file stays v0
+    names = ["Thickness", "Flange length", "Arm width", "Hole diameter", "Fillet radius", "Vertical Height (mm)", "gusset_thickness_mm", "Gusset length"]
+    tie = match_family(names)  # the twin-gusset T08 names the same eight; see test_pydiscovery_family_ties.py
+    assert tie.family is None and tie.ambiguous and L_BRACKET_GUSSET_V1 in tie.candidates and L_BRACKET_V0 not in tie.candidates
+    found = match_family(names, family=V1)
+    assert found.family is L_BRACKET_GUSSET_V1 and len(found.mapping) == 8
+    assert match_family(["Thickness", "Flange length", "Arm width", "Hole diameter", "Fillet radius"]).family is L_BRACKET_V0  # a v0 file stays v0
     assert L_BRACKET_GUSSET_V1.ranges_mm["fillet_radius_mm"] == (2.5, 8.0) and L_BRACKET_GUSSET_V1.baseline_mm["gusset_length_mm"] == 20.0
 
 

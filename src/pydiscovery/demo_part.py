@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .families import L_BRACKET_V0, Family
+from .families import FAMILIES, FAMILY_CODE, FAMILY_CODES, L_BRACKET_V0, Family
 
 P = "Ansys.Disco.Physics.Nominal.Persistence."
 STEEL = {"name": "Structural steel", "E_pa": 200e9, "nu": 0.30, "yield_pa": 250e6, "density": 7850.0}
@@ -18,19 +18,26 @@ STEEL = {"name": "Structural steel", "E_pa": 200e9, "nu": 0.30, "yield_pa": 250e
 
 def write_demo_part(path: str | Path, family: Family = L_BRACKET_V0, values_mm: dict[str, float] | None = None,
                     force_n: float = 500.0, direction: tuple[float, float, float] = (0.0, -1.0, 0.0),
-                    material: dict | None = STEEL, physics: bool = True) -> Path:
-    """A .dsco with named parameters and, optionally, physics; or a bare .scdocx with neither."""
+                    material: dict | None = STEEL, physics: bool = True, family_code: bool = True) -> Path:
+    """A .dsco with named parameters and, optionally, physics; or a bare .scdocx with neither.
+
+    family_code: also write the family's marker parameter, so look-alike families (T02 and T03,
+    v1 and T08) open as themselves. False writes a part the way files without the marker look.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     discovery = path.suffix.lower() == ".dsco"
     values = values_mm or family.baseline_mm
+    stored = [(label, values[contract], "# synthetic demo parameter\ndistance = val") for contract, label in family.labels.items()]
+    if family_code and FAMILIES.get(family.key) is family:  # a made-up family has no code to carry
+        stored.append((FAMILY_CODE, float(FAMILY_CODES[family.key]), "# family marker: a constant, not a dimension"))
     groups = ""
     if discovery:  # parameters are named groups holding an SI value and an edit script
-        for i, (contract, label) in enumerate(family.labels.items()):
-            groups += (f'<NamedSelectionDef Id="1{i}"><name>{escape(label)}</name>'
+        for i, (name, value_mm, script) in enumerate(stored):
+            groups += (f'<NamedSelectionDef Id="1{i}"><name>{escape(name)}</name>'
                        f'<ScriptToolProxyDef Id="2{i}" xmlns="urn:spaceclaim.core.design"><updateState>0</updateState>'
-                       f'<desiredValue>{values[contract] / 1000.0!r}</desiredValue>'
-                       f'<modifyScript># synthetic demo parameter\ndistance = val</modifyScript></ScriptToolProxyDef></NamedSelectionDef>')
+                       f'<desiredValue>{value_mm / 1000.0!r}</desiredValue>'
+                       f'<modifyScript>{script}</modifyScript></ScriptToolProxyDef></NamedSelectionDef>')
     body = f'<PartDef><StoredSelectionTableDef xmlns="urn:stored selection">{groups}</StoredSelectionTableDef></PartDef>'
     if discovery and physics:
         body += _physics(force_n, direction, material)
