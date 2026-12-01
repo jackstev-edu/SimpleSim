@@ -13,7 +13,7 @@ python launch_gui.py --assistant-engine ansys     # finalists solved in ANSYS (R
 
 The assistant needs two things on the machine: the `openai` package (in `src/sim/requirements.txt`) and the `OPENAI_API_KEY` environment variable. Without them the launcher still starts, the chat routes still answer, and `GET /api/assistant` says in plain words which one is missing. The key is read by the `openai` package; the server never returns, prints or logs it, only whether it is set.
 
-Every model call goes through Role 3's counted client (`src/llm.py`): tokens are added up per model, and once the cost reaches the session budget (`SIMPLESIM_SESSION_BUDGET_USD`, default $0.20 in debug mode) the next call is refused and the turn ends with an `error` event. The budget covers the whole launcher run, including after a reset. The spend is appended to `practice/spend.csv` when the launcher closes, as the Gradio app does.
+Every model call goes through Role 3's counted client (`src/llm.py`): tokens are added up per model, and once the cost reaches the session budget (`SIMPLESIM_SESSION_BUDGET_USD`, default $0.20 in debug mode) the next call is refused and the turn ends with an `error` event. The budget covers the whole launcher run, including after a reset. The launcher's row in `practice/spend.csv` is written after every turn and updated in place (`SpendRow` in `src/llm.py`), so it is there even when the launcher is killed or its results are collected while it runs.
 
 ## Routes
 

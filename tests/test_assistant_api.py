@@ -666,3 +666,58 @@ def test_a_chat_optimize_is_saved_under_outputs(make, tmp_path):
     runs = [d for d in assistant.iterdir() if d.is_dir()]
     assert len(runs) == 1 and {"study_spec.json", "result.json", "explanation.txt"} <= {f.name for f in runs[0].iterdir()}
     assert list(assistant.glob("conversation-*.md"))  # saved after every turn, however the app is closed later
+
+
+# ---------------------------------------------------------------- the cost row is written turn by turn
+
+
+def _ledger_rows(path):
+    import csv
+
+    return list(csv.DictReader(path.open(encoding="utf-8")))
+
+
+def test_the_session_cost_is_in_the_ledger_after_every_turn_not_only_at_exit(make, tmp_path):
+    """User test P1: the app was never stopped with Ctrl+C before the results were collected, so no row was written."""
+    from src.llm import append_spend, cost
+
+    ledger = tmp_path / "practice" / "spend.csv"
+    ledger.parent.mkdir()
+    append_spend(ledger, "earlier-run", 2, {MODEL: {"input_tokens": 1_000_000, "cached_tokens": 0, "output_tokens": 0}})
+    big = (200_000, 0, 20_000)  # enough tokens for a cost that shows at four decimals
+    api, _ = make(reply(say("Which safety factor?"), tokens=big), reply(say("And the objective?"), tokens=big), ledger=ledger)
+    assert len(_ledger_rows(ledger)) == 1  # nothing spent yet, so no row
+
+    upload(api, tmp_path)  # one paid turn; the app is still running
+    rows = _ledger_rows(ledger)
+    assert [r["label"] for r in rows] == ["earlier-run", "gui"]
+    first = float(rows[1]["cost_usd"])
+    assert first == pytest.approx(cost(api.usage), abs=5e-5) and first > 0
+    assert float(rows[1]["total_usd"]) == pytest.approx(0.1 + first, abs=5e-5)
+
+    list(post(api, "send", {"text": "1.5"})[1])  # a second turn updates the same row
+    rows = _ledger_rows(ledger)
+    assert len(rows) == 2 and float(rows[1]["cost_usd"]) == pytest.approx(cost(api.usage), abs=5e-5)
+    assert float(rows[1]["cost_usd"]) > first
+    assert api.ledger_total == pytest.approx(0.1 + cost(api.usage), abs=1e-4)
+
+    api.shutdown()  # a clean exit adds nothing on top
+    assert _ledger_rows(ledger) == rows
+
+
+def test_a_ledger_that_cannot_be_written_never_breaks_a_turn(make, tmp_path):
+    ledger = tmp_path / "spend.csv"
+    ledger.mkdir()  # a folder where the file should be: every write fails
+    api, _ = make(reply(say("Which safety factor?"), tokens=(200_000, 0, 20_000)), ledger=ledger)
+    events = upload(api, tmp_path)
+    assert types(events)[-1] == "done" and "error" not in types(events)
+    assert get(api)[1]["busy"] is False  # the turn lock was released
+
+
+def test_the_launcher_gives_the_assistant_the_ledger(monkeypatch):
+    import launch_gui
+    from src.llm import LEDGER
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    api = launch_gui.load_assistant("fitted")
+    assert api is not None and api._spend.path == LEDGER and api._spend.label == "gui"

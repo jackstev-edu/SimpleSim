@@ -62,3 +62,7 @@ Checked against the build P1 ran (commit `6f63cd3`).
   prove it. His 0.0664 kg was not reproduced on either test part over a grid of materials, loads and limits.
   Fixed: a search run from the setup card is now saved under `outputs/pydiscovery/<time>/`
   (`tests/test_pydiscovery_server.py`).
+- **Session cost (observation 6).** In his build the cost row was written only when the app stopped cleanly
+  after spending something. Collecting the results while the app still ran, or closing the Terminal window,
+  left no row. Fixed: the launcher now writes the session's row after every assistant turn and updates it in
+  place (`SpendRow` in `src/llm.py`, `tests/test_assistant_api.py`).

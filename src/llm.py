@@ -7,6 +7,7 @@ The API key comes from the OPENAI_API_KEY environment variable, never from code.
 from __future__ import annotations
 
 import csv
+import io
 import os
 import time
 from pathlib import Path
@@ -96,6 +97,52 @@ def append_spend(path: Path, label: str, problems: int, usage: dict) -> float:
                     "models": " ".join(sorted(usage)), "cost_usd": f"{run:.4f}",
                     "total_usd": f"{previous + run:.4f}"})
     return previous + run
+
+
+class SpendRow:
+    """One run's ledger row, written after every paid turn instead of once at the end.
+
+    append_spend runs when a script finishes. The GUI has no such moment it can rely on: a tester can
+    close the window, or collect the results while the app still runs, and the row was never written
+    (user test P1). update() rewrites this run's row in place while it is still the last one in the
+    file; if another run added a row meanwhile, the cost since then goes into a new row.
+    """
+
+    def __init__(self, path: Path, label: str, problems: int = 0):
+        self.path, self.label, self.problems = Path(path), label, problems
+        self._offset: int | None = None  # where this run's current row starts in the file
+        self._row = b""  # that row's bytes, to tell whether it is still the last one
+        self._frozen = 0.0  # USD of this run already in earlier rows that can no longer be rewritten
+        self._in_row = 0.0  # USD in this run's current row
+        self._date = time.strftime("%Y-%m-%d %H:%M")  # the run's start, kept across rewrites
+
+    def update(self, usage: dict) -> float:
+        """Bring the ledger up to date with `usage`; returns the running total of all rows."""
+        run = cost(usage)
+        data = self.path.read_bytes() if self.path.is_file() else b""
+        if self._offset is not None and data[self._offset:] == self._row:
+            head = data[:self._offset]  # still the last row: replace it
+        else:
+            head = data  # the first write, or another run wrote after this row: keep what is there
+            if self._offset is not None:
+                self._frozen += self._in_row
+            if head and not head.endswith(b"\n"):
+                head += b"\r\n"
+        mine = run - self._frozen
+        previous = sum(float(r["cost_usd"]) for r in csv.DictReader(io.StringIO(head.decode("utf-8"))))
+        out = io.StringIO(newline="")
+        w = csv.DictWriter(out, fieldnames=LEDGER_FIELDS)
+        if not head.strip():
+            w.writeheader()
+            head = b""
+        header = out.getvalue().encode("utf-8")
+        w.writerow({"date": self._date, "label": self.label, "problems": self.problems,
+                    "models": " ".join(sorted(usage)), "cost_usd": f"{mine:.4f}", "total_usd": f"{previous + mine:.4f}"})
+        row = out.getvalue().encode("utf-8")[len(header):]
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_bytes(head + header + row)
+        self._offset, self._row, self._in_row = len(head) + len(header), row, mine
+        return previous + mine
 
 
 def session_budget(mode: str = MODE) -> float:

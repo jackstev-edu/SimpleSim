@@ -84,3 +84,33 @@ def test_every_mode_uses_luna_until_submission():
     from src.llm import MODELS, PRICES
     assert set(MODELS.values()) == {"gpt-6-luna"}
     assert "gpt-6.1-sol" in PRICES  # priced, but no mode uses it: we submit on gpt-6-luna
+
+
+def test_spend_row_is_rewritten_in_place_while_it_is_the_last_row(tmp_path):
+    from src.llm import SpendRow
+
+    path = tmp_path / "spend.csv"
+    tokens = lambda n: {"gpt-6-luna": {"input_tokens": n, "cached_tokens": 0, "output_tokens": 0}}  # noqa: E731
+    append_spend(path, "before", 3, tokens(1_000_000))
+    before = path.read_bytes()
+    row = SpendRow(path, "gui")
+    assert row.update(tokens(100_000)) == pytest.approx(0.11)
+    assert row.update(tokens(300_000)) == pytest.approx(0.13)  # the same run, further along
+    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    assert [(r["label"], r["cost_usd"], r["total_usd"]) for r in rows] == [("before", "0.1000", "0.1000"), ("gui", "0.0300", "0.1300")]
+    assert path.read_bytes().startswith(before)  # earlier rows are kept byte for byte
+
+
+def test_spend_row_never_rewrites_another_runs_row(tmp_path):
+    from src.llm import SpendRow
+
+    path = tmp_path / "ledger" / "spend.csv"  # the folder and the header are made on the first write
+    tokens = lambda n: {"gpt-6-luna": {"input_tokens": n, "cached_tokens": 0, "output_tokens": 0}}  # noqa: E731
+    row = SpendRow(path, "gui")
+    row.update(tokens(100_000))
+    append_spend(path, "other", 1, tokens(1_000_000))  # another run finishes meanwhile
+    assert row.update(tokens(500_000)) == pytest.approx(0.15)
+    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    assert [(r["label"], r["cost_usd"]) for r in rows] == [("gui", "0.0100"), ("other", "0.1000"), ("gui", "0.0400")]
+    assert sum(float(r["cost_usd"]) for r in rows if r["label"] == "gui") == pytest.approx(cost(tokens(500_000)))
+    assert rows[-1]["total_usd"] == "0.1500"

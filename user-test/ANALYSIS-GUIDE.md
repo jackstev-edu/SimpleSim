@@ -21,7 +21,7 @@ Prepared by Yunus on 2026-11-28; the analysis is Arin's.
 | `outputs/assistant/<time>/` | One folder per finished search: `study_spec.json`, `result.json`, `explanation.txt`, `decision_log.*` |
 | `outputs/pydiscovery/<time>/` | One folder per search run from the setup card without the chat (added 2026-12-01, after P1): `study_spec.json`, `prediction.json`, `result.json`, `setup.txt`, `verdict.txt` |
 | `outputs/assistant/handoff_log-*` | Only if the assistant tried to switch to ANSYS (not available on his Mac) |
-| `spend.csv` | Cost ledger. A row is added only when the app is stopped with Control + C, so it may be missing |
+| `spend.csv` | Cost ledger. Since 2026-12-01 the session's row is written after every assistant turn. In P1's build it was added only when the app was stopped with Control + C, so his was missing |
 
 Match each questionnaire comment to the conversation by task and time. The file names carry the start time of each upload, and section B gives his clock times.
 

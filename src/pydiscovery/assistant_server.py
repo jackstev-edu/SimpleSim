@@ -29,7 +29,7 @@ import traceback
 from collections.abc import Iterator
 from pathlib import Path
 
-from src.llm import MODE, MODEL, BudgetExceeded, cost, counted_client, session_budget
+from src.llm import MODE, MODEL, BudgetExceeded, SpendRow, cost, counted_client, session_budget
 
 from .backends import BACKENDS
 from .server import UPLOAD_SUFFIXES, _first, _json_object, safe_name
@@ -42,10 +42,12 @@ class AssistantAPI:
     """One AssistantSession (created on the first upload) plus the routes the GUI's chat box needs."""
 
     def __init__(self, root: str | Path, engine: str = "fitted", make_client=None, budget_usd: float | None = None,
-                 out_dir: str | Path | None = None, make_workbench=None, make_agent=None):
+                 out_dir: str | Path | None = None, make_workbench=None, make_agent=None,
+                 ledger: str | Path | None = None):
         """make_client: None for the real OpenAI client; the tests pass a factory for a fake with responses.create().
 
         make_workbench, make_agent: None for Role 3's Workbench and Agent; the tests pass fakes, so no ANSYS is needed.
+        ledger: the spend ledger (practice/spend.csv from the launcher); this run's row is written after every turn.
         """
         if engine not in BACKENDS:
             raise ValueError(f"Unknown engine {engine!r}. Choose from {sorted(BACKENDS)}.")
@@ -57,6 +59,8 @@ class AssistantAPI:
         self.make_workbench = make_workbench
         self.make_agent = make_agent
         self._wb = None  # the server's one workbench, started by the first ANSYS use
+        self._spend = SpendRow(ledger, "gui") if ledger is not None else None
+        self.ledger_total: float | None = None  # all rows of the ledger after this run's last write
         self.budget_usd = session_budget() if budget_usd is None else float(budget_usd)
         self.usage: dict = {}  # tokens spent through this server, per model; the cap applies to the whole server run
         self.session = None
@@ -257,6 +261,7 @@ class AssistantAPI:
                     yield {"type": "error", "text": f"Server error: {type(exc).__name__}: {str(exc)[:200]}"}
                 yield self._done()
             finally:
+                self.log_spend()  # now, not at exit: the app may be killed or its results collected while it runs
                 self._turn.release()
 
         return gen()
@@ -350,6 +355,17 @@ class AssistantAPI:
         if self.study_api is not None:
             self._study_tools()
 
+    def log_spend(self) -> float | None:
+        """Write this run's cost to the ledger, if it has one and anything was spent. Never raises."""
+        if self._spend is None:
+            return None
+        try:
+            if cost(self.usage) > 0:
+                self.ledger_total = self._spend.update(self.usage)
+        except Exception:  # noqa: BLE001 - a locked or read-only ledger must not break a chat turn
+            traceback.print_exc()
+        return self.ledger_total
+
     def reset(self) -> None:
         """End the conversation. ANSYS stays open for the next part; the spend ledger keeps counting across resets."""
         if self.session is not None:
@@ -362,6 +378,7 @@ class AssistantAPI:
         if self._wb is not None:
             self._wb.close()
             self._wb = None
+        self.log_spend()
         return cost(self.usage)
 
 
