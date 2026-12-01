@@ -143,9 +143,10 @@ def load_api(engine: str = "fitted", predictor: str = "auto"):
 def load_assistant(engine: str = "fitted"):
     """The assistant API, or None with one printed line. A missing key or package is reported by its status, not here."""
     try:
+        from src.llm import LEDGER
         from src.pydiscovery.assistant_server import AssistantAPI  # lazy, like the PyDiscovery API
 
-        return AssistantAPI(root=ROOT, engine=engine)
+        return AssistantAPI(root=ROOT, engine=engine, ledger=LEDGER)  # the cost row is written after every turn
     except Exception as exc:
         print(f"Assistant unavailable: {exc}", flush=True)
         return None
@@ -194,11 +195,8 @@ def main(argv: list[str] | None = None) -> None:
         server.server_close()
         if assistant is not None:
             spent = assistant.shutdown()  # closes SpaceClaim and Mechanical when the ANSYS agent ran
-            if spent > 0:
-                from src.llm import LEDGER, append_spend
-
-                total = append_spend(LEDGER, "gui", 0, assistant.usage)
-                print(f"assistant cost ${spent:.4f} this run; all runs so far ({LEDGER.name}): ${total:.4f}", flush=True)
+            if spent > 0 and assistant.ledger_total is not None:  # the row itself was written turn by turn
+                print(f"assistant cost ${spent:.4f} this run; all runs so far (spend.csv): ${assistant.ledger_total:.4f}", flush=True)
 
 
 if __name__ == "__main__":
