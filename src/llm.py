@@ -12,8 +12,8 @@ import time
 from pathlib import Path
 
 # SIMPLESIM_MODE picks the model for every assistant. All modes use gpt-6-luna (cheap, priced like
-# Haiku 5.5) for now; "deploy" switches to gpt-6.1-sol (priced like Sonnet 5.5, 20x luna) before
-# submission (user decision 2026-11-15).
+# Haiku 5.5), and the project is submitted on it (decided 2026-11-30). gpt-6.1-sol (priced like
+# Sonnet 5.5, 20x luna) stays in PRICES, but no mode uses it.
 MODELS = {"debug": "gpt-6-luna", "demo": "gpt-6-luna", "deploy": "gpt-6-luna"}
 MODE = os.environ.get("SIMPLESIM_MODE", "debug")
 if MODE not in MODELS:

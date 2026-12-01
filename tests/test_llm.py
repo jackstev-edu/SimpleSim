@@ -83,4 +83,4 @@ def test_session_budget_must_be_a_positive_number(monkeypatch):
 def test_every_mode_uses_luna_until_submission():
     from src.llm import MODELS, PRICES
     assert set(MODELS.values()) == {"gpt-6-luna"}
-    assert "gpt-6.1-sol" in PRICES  # priced already, for the switch before submission
+    assert "gpt-6.1-sol" in PRICES  # priced, but no mode uses it: we submit on gpt-6-luna

@@ -4,7 +4,16 @@ Course project for 24-679 Designing & Prototyping AI Systems (CMU, Fall 2026).
 
 Track: Synopsys (Ansys) **Simulation-Driven Design Optimization**. We are exploring an AI advisor that helps engineers decide what to change after a simulation, and explains why.
 
-**Status:** building in parallel against agreed hand-offs. Target users are students and early-career engineers working on structural brackets. A student states a goal in plain language, the agent turns it into a study, a fast model shortlists designs, a real solver verifies the finalists, and the UI explains the pick with values to enter in Ansys Discovery.
+**Status:** working prototype. Target users are students and early-career engineers working on structural brackets. A student uploads a bracket part, confirms its setup and states a goal in plain language. The agent turns the goal into a study, a fast model shortlists designs, an engine checks the finalists, and the UI explains the pick with values to enter in Ansys Discovery. This runs end to end for twelve bracket families.
+
+Known limits:
+
+- **Twelve bracket families only:** the L-bracket v0, the gusseted v1 and the templates T01 to T10. Any other part is handed to the ANSYS agent, which needs a local ANSYS 2026 R1.
+- **The default check is not independent.** Finalists are checked by the fitted power-law engine, which comes from the same CalculiX runs the shortlist model learned from, and the result says so. A CalculiX or ANSYS check needs local installs and, through the GUI, covers v0 and v1 only.
+- **Look-alike parts need a marker or an answer.** T02 and T03, and the gusseted v1 and T08, share parameter names. A `family_code` in the part file settles it; otherwise the user is asked. A STEP file carries no parameters, so it always asks which bracket it is.
+- **The demo parts are synthetic.** They copy the layout of a real Discovery file but were not saved by Discovery, and nobody has checked that Discovery rebuilds a part whose stored values were edited.
+- **The assistant can still take a wrong turn.** In the latest template benchmark, one of 30 runs handed a known bracket to the ANSYS path (`practice/fast/README.md`).
+- **One user test so far** (`user-test/results/P1`).
 
 ## Team agreement (read this first)
 

@@ -1,6 +1,6 @@
 # Proposal: a fifth contract for the part setup
 
-**From:** Jack (Role 2). **Needs approval from:** Yunus (agent) and Arin (UI). **Status:** proposed, not implemented.
+**From:** Jack (Role 2). **Needs approval from:** Yunus (agent) and Arin (UI). **Status:** deferred, not part of the prototype.
 
 ## Why
 
