@@ -13,7 +13,7 @@ from launch_gui import build_server
 from src.pydiscovery.assistant_server import AssistantAPI
 from src.pydiscovery.demo_part import write_demo_part
 from src.pydiscovery.server import PyDiscoveryAPI
-from tests.test_assistant_api import FakeOpenAI, call, reply, say
+from tests.test_assistant_api import FakeAgent, FakeOpenAI, FakeWorkbench, call, reply, say
 
 
 @pytest.fixture(scope="module")
@@ -35,9 +35,9 @@ def open_gui(browser, tmp_path, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     servers, pages = [], []
 
-    def open_page(*script, assistant=True, shared_setup=False):
+    def open_page(*script, assistant=True, shared_setup=False, **api_kwargs):
         client = FakeOpenAI(*script)
-        api = AssistantAPI(tmp_path, make_client=lambda: client) if assistant else None
+        api = AssistantAPI(tmp_path, make_client=lambda: client, **api_kwargs) if assistant else None
         server = build_server(PyDiscoveryAPI(tmp_path, predictor="power_law"), assistant=api, shared_setup=shared_setup)
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -213,3 +213,40 @@ def test_unified_agent_uploads_once_confirms_then_chats(open_gui, tmp_path):
         tab.click()
         expect(page.locator(pane)).to_have_text("Run an optimization to see results here.")
     assert not errors
+
+
+def test_unified_agent_hands_a_new_part_to_the_ansys_search(open_gui):
+    """A part that is none of the known brackets: no bracket is picked for the user, and the chat opens on ANSYS."""
+    made = []
+    page, expect, client, errors = open_gui(shared_setup=True, make_workbench=lambda out: FakeWorkbench(out, made),
+                                            make_agent=FakeAgent)
+    page.locator("#pydFile").set_input_files(
+        {"name": "new-part.step", "mimeType": "model/step", "buffer": b"ISO-10303-21;\nEND-ISO-10303-21;"})
+    expect(page.locator("#pyd .pname")).to_have_text("new-part.step")
+    picker = page.get_by_role("combobox", name="Which bracket?")
+    expect(picker).to_have_value("")  # the placeholder, not the L-bracket
+    expect(page.locator('[data-pyd="family"]')).to_be_disabled()
+    expect(page.get_by_role("button", name="Save and confirm setup")).to_be_disabled()
+    expect(page.locator("#astSend")).to_be_disabled()
+    handoff = page.get_by_role("button", name="None of these: use the ANSYS search")
+    handoff.click()
+    expect(page.locator("#log")).to_contain_text("ANSYS search: the user says this part is none of the known brackets")
+    expect(page.locator("#log")).to_contain_text("ANSYS agent here. Which face is fixed?")
+    expect(page.locator("#astStatus")).to_contain_text("Part new-part.step on the ANSYS search")
+    expect(page.locator("#studySetupTitle")).to_have_text("Part setup · ANSYS search")
+    expect(page.locator("#scenebox")).to_contain_text("Geometry preview unavailable")
+    expect(page.locator("#scenebox svg")).to_have_count(0)  # never the L-bracket drawing for another shape
+    expect(page.locator("#astSend")).to_be_enabled()
+    page.fill("#astText", "The back face is bolted to a wall.")
+    page.click("#astSend")
+    expect(page.locator("#log .msg.user")).to_have_count(2)
+    expect(page.locator("#astSend")).to_be_enabled()
+    assert made[0].loaded == ["new-part.step"] and not client.sent  # ANSYS got the part; the fast model was never asked
+    page.click("#astReset")
+    expect(page.locator("#astSend")).to_be_disabled()
+    expect(handoff).to_be_visible()  # the card is back, with the way to ANSYS still offered
+    expect(page.locator("#scenebox")).not_to_contain_text("Geometry preview unavailable")
+    picker.select_option("l_bracket_v0")  # or the user says it is a known bracket after all
+    page.locator('[data-pyd="family"]').click()
+    expect(page.locator('#sharedSetupForm input[name="thickness_mm"]')).to_have_count(1)
+    assert errors == []

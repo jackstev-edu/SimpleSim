@@ -67,8 +67,9 @@ def button(page, action):
 def choose_template(page, expect, family):
     page.locator("#pydFile").set_input_files(STEP)
     selector = page.locator('[data-form="family"]')
-    expect(selector.locator("option")).to_have_count(len(FAMILIES))
-    assert selector.locator("option").evaluate_all(
+    expect(selector.locator("option")).to_have_count(len(FAMILIES) + 1)  # the families after a "Choose a bracket" placeholder
+    assert selector.input_value() == "" and button(page, "family").is_disabled()  # nothing is picked for the user
+    assert selector.locator("option:not([disabled])").evaluate_all(
         "(options) => Object.fromEntries(options.map(o => [o.value, o.textContent]))"
     ) == {key: fam.title for key, fam in FAMILIES.items()}
     selector.select_option(family)
@@ -156,7 +157,8 @@ def test_named_slot_requires_explicit_confirmation(open_gui, tmp_path):
     path = write_demo_part(tmp_path / "twin-slot.dsco", family=FAMILIES[T03], family_code=False)
     page.locator("#pydFile").set_input_files(path)
     slot = page.get_by_role("combobox", name="Which bracket?")
-    expect(slot.locator("option")).to_have_text([FAMILIES[T02].title, FAMILIES[T03].title])
+    expect(slot.locator("option:not([disabled])")).to_have_text([FAMILIES[T02].title, FAMILIES[T03].title])
+    expect(button(page, "family")).to_be_disabled()  # no bracket is preselected, not even in a tie
     expect(button(page, "confirm")).to_be_disabled()
     slot.select_option(T03)
     button(page, "family").click()

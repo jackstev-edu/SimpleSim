@@ -22,8 +22,11 @@ Every model call goes through Role 3's counted client (`src/llm.py`): tokens are
 | `GET /api/assistant` | none | JSON status (below) |
 | `POST /api/assistant/upload?name=<file name>` | the raw file bytes (`.dsco`, `.scdocx`, `.scdoc`, `.step`, `.stp`, up to 50 MB) | stream of events, then `done` |
 | `POST /api/assistant/send` | `{"text": "what the user typed"}` | stream of events, then `done` |
+| `POST /api/assistant/handoff` | none | shared setup only: stream of events, then `done`; starts the ANSYS agent on the open part when it is not a known bracket |
 | `POST /api/assistant/stop` | none | JSON status with a `message`; asks a running ANSYS search to stop |
-| `POST /api/assistant/reset` | none | JSON status with a `message`; closes the session (SpaceClaim and Mechanical too) so the next upload starts over |
+| `POST /api/assistant/reset` | none | JSON status with a `message`; ends the conversation so the next upload starts over. ANSYS stays open until the launcher exits |
+
+The server runs ANSYS in one workbench for its whole life. Embedded Mechanical starts only once per process, so a workbench that was closed on reset could not be started again ("Cannot have more than one embedded mechanical instance!"). Every session borrows the workbench, the shared setup's ANSYS engine borrows it too, and only the launcher's exit closes SpaceClaim and Mechanical.
 
 An upload starts a new conversation on that part. The file is saved under `data/raw/uploads/<name>` (the name is reduced to its base name, so paths can't escape the folder) and handed to the session, which opens it, decides the path, and asks the model for its first message. `send` continues the conversation. Only one turn runs at a time: a second `send` or `upload` while a stream is still open gets `409` with a message to wait or stop. A `send` before any upload gets `200` with `{"ok": false, "message": "Upload a part first."}`.
 
@@ -135,6 +138,8 @@ A `text` event may carry an optional `options` list: short answers the user can 
 ## In the team GUI
 
 The shared launcher puts the setup card above chat in **Agent**. The browser uploads the file once through PyDiscovery's upload route and uses its setup tools to fill and confirm the card. After confirmation, the first `POST /api/assistant/send` attaches the assistant to that same tool session. While a chat turn is streaming, the launcher rejects competing setup actions. The shared session uses the launcher's `--engine` and `--predictor`. The separate `--assistant-engine` setting applies when the assistant runs without a shared setup API.
+
+A part the fast search can't take never gets a confirmed card, so the card offers the ANSYS search instead: **None of these: use the ANSYS search** next to the bracket picker for a file without parameters, or **Use the ANSYS search for this part** when the file's parameters match no known bracket or the card lists a problem. The button posts to `/api/assistant/handoff`. The server allows it when the part has problems or has no parameters of its own, and answers `409` for a known bracket, which goes through its card and can still ask for ANSYS in the chat. After the hand-off the status reports `path: "slow"`, `send` works without a confirmed card, and the viewport shows a note in place of the L-bracket drawing. The picker starts on a placeholder, so no bracket is chosen for the user.
 
 The standalone assistant API still accepts its upload route. With a shared setup, use the setup card's upload route. **Reset** clears the conversation and keeps the confirmed part available to start a new chat. Streamed results still populate Variations, Graphs, and Recommendations.
 

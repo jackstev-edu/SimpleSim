@@ -75,6 +75,8 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
             return
         url = urlsplit(self.path)
         shared = self.assistant is not None and self.assistant.study_api is self.api
+        if shared:
+            self.assistant.share_workbench()  # an ANSYS engine behind the setup card solves in the server's one workbench
         if shared and method == "POST":
             if not self.assistant._turn.acquire(blocking=False):
                 self._json(409, {"ok": False, "message": "Wait for the current study action to finish."})

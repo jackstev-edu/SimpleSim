@@ -97,6 +97,17 @@ class AssistantSession:
         self.conversation = self.out_dir / "assistant" / f"conversation-{datetime.now():%Y%m%d-%H%M%S-%f}"
         self.front.log.add("spec", "setup confirmed by the user in the GUI", state=part.state())
 
+    def attach_unknown_part(self, tools: PyDiscoveryTools, reason: str) -> Iterator[dict]:
+        """Shared setup: the part open in the GUI is not a known bracket, so the ANSYS agent takes it unconfirmed."""
+        part = tools.part
+        if part is None:
+            raise ValueError("Open a part before starting the ANSYS search.")
+        self.close()
+        self.path, self.part_path = None, Path(part.setup.path)
+        self.front = FrontAgent(tools, self.client, self.out_dir / "assistant")  # carries the log and the part into the hand-off
+        self.conversation = self.out_dir / "assistant" / f"conversation-{datetime.now():%Y%m%d-%H%M%S-%f}"
+        return self._handoff(reason)
+
     def send(self, text: str) -> Iterator[dict]:
         if self.path == "slow":
             yield from self.agent.run(text)

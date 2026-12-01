@@ -8,8 +8,12 @@ newline-delimited JSON as the session produces them. docs/assistant-api.md descr
     GET  /api/assistant                 status: available?, engine, model, budget left, current path and part
     POST /api/assistant/upload?name=f   raw file bytes in the body; saved under data/raw/uploads, then session.upload()
     POST /api/assistant/send            {"text": ...}; streams session.send() events
+    POST /api/assistant/handoff         shared setup only: the open part is no known bracket; streams the ANSYS hand-off
     POST /api/assistant/stop            ask a running ANSYS search to stop
-    POST /api/assistant/reset           close the session (SpaceClaim and Mechanical too); the next upload starts fresh
+    POST /api/assistant/reset           end the conversation; the next upload starts fresh (ANSYS stays open until exit)
+
+ANSYS runs in one workbench per server: embedded Mechanical starts only once per process, so the
+workbench is lent to every session and to the shared setup's ANSYS engine, and closed at exit only.
 
 The OpenAI client is Role 3's counted_client (src/llm.py): every call adds to a usage ledger and the
 session stops at the budget cap. The API key is read by the openai package from OPENAI_API_KEY; this
@@ -38,8 +42,11 @@ class AssistantAPI:
     """One AssistantSession (created on the first upload) plus the routes the GUI's chat box needs."""
 
     def __init__(self, root: str | Path, engine: str = "fitted", make_client=None, budget_usd: float | None = None,
-                 out_dir: str | Path | None = None):
-        """make_client: None for the real OpenAI client; the tests pass a factory for a fake with responses.create()."""
+                 out_dir: str | Path | None = None, make_workbench=None, make_agent=None):
+        """make_client: None for the real OpenAI client; the tests pass a factory for a fake with responses.create().
+
+        make_workbench, make_agent: None for Role 3's Workbench and Agent; the tests pass fakes, so no ANSYS is needed.
+        """
         if engine not in BACKENDS:
             raise ValueError(f"Unknown engine {engine!r}. Choose from {sorted(BACKENDS)}.")
         self.root = Path(root)
@@ -47,6 +54,9 @@ class AssistantAPI:
         self.uploads = self.root / "data" / "raw" / "uploads"
         self.out_dir = Path(out_dir) if out_dir is not None else self.root / "outputs"  # gitignored, as app.py uses it
         self.make_client = make_client
+        self.make_workbench = make_workbench
+        self.make_agent = make_agent
+        self._wb = None  # the server's one workbench, started by the first ANSYS use
         self.budget_usd = session_budget() if budget_usd is None else float(budget_usd)
         self.usage: dict = {}  # tokens spent through this server, per model; the cap applies to the whole server run
         self.session = None
@@ -111,6 +121,8 @@ class AssistantAPI:
             return self._upload(_first(query, "name"), body)
         if rest == "send":
             return self._send(body)
+        if rest == "handoff":
+            return self._handoff()
         if rest == "stop":
             if self.session is not None:
                 self.session.stop()
@@ -169,13 +181,17 @@ class AssistantAPI:
         text = args["text"]
         if self.study_api is not None:
             available, message, _ = self.availability()
-            tools = self.study_api.tools
+            tools = self._study_tools()
             part = tools.part
-            if not available or part is None or not part.confirmed:
+            # the ANSYS agent already has this part: it asks for the setup itself, so no confirmed card is needed
+            slow = self.session is not None and self.session.path == "slow" and part is not None and part is self._study_part
+            if not available or part is None or not (part.confirmed or slow):
                 self._turn.release()
                 return (503, {"ok": False, "message": message}) if not available else (
                     409, {"ok": False, "message": "Open a part and confirm the setup before sending a message."})
-            if self.session is None or part is not self._study_part:
+            if slow:
+                return 200, self._stream(lambda: self.session.send(text))
+            if self.session is None or part is not self._study_part or self.session.path is None:  # None: a failed hand-off
                 try:
                     self._session().attach_confirmed_study(tools)
                     self._study_part = part
@@ -192,6 +208,33 @@ class AssistantAPI:
                     last_result = part.last_result.model_dump_json(exclude={"sensitivities", "discovery_values"})
                     text += "\nPrevious manual run on this part (the setup may have changed since): " + last_result
         return 200, self._stream(lambda: self.session.send(text))
+
+    def _handoff(self) -> tuple[int, dict | Iterator[dict]]:
+        """Shared setup: start the ANSYS agent on the open part when it is not a known bracket."""
+        if self.study_api is None:
+            return 409, {"ok": False, "message": "Upload the part in the chat; the assistant picks the search itself."}
+        available, message, _ = self.availability()
+        if not available:
+            return 503, {"ok": False, "message": message}
+        if not self._turn.acquire(blocking=False):
+            return 409, {"ok": False, "message": "A turn is still running. Wait for it to finish, or stop it first."}
+        try:
+            tools = self._study_tools()
+            part = tools.part
+            reason = handoff_reason(part) if part is not None else None
+            if reason is None:
+                self._turn.release()
+                return 409, {"ok": False, "message": "Open a part first." if part is None else (
+                    f"This part is the {part.family.title}. Confirm its setup, then ask for ANSYS in the chat if you want it."
+                    if part.family is not None else "Choose which bracket this is in the setup card first.")}
+            session = self._session()
+            events = session.attach_unknown_part(tools, reason)
+            self._study_part, self.part_name = part, Path(part.setup.path).name
+            self._sent_result = id(part.last_result)  # a manual run from before the hand-off is not this conversation's result
+        except Exception:
+            self._turn.release()
+            raise
+        return 200, self._stream(lambda: events)
 
     def _stream(self, events) -> Iterator[dict]:
         """The session's events, then one 'done' event; the turn lock is held until the stream is exhausted or closed."""
@@ -265,19 +308,61 @@ class AssistantAPI:
             from src.assistant.session import AssistantSession  # Role 3's session; its ANSYS imports are lazy
 
             client = counted_client(self.usage, self.budget_usd, client=self.make_client() if self.make_client else None)
-            self.session = AssistantSession(client, self.out_dir, backend=self.engine)
+            self.session = AssistantSession(client, self.out_dir, backend=self.engine,
+                                            make_workbench=self._lent_workbench, make_agent=self.make_agent)
         return self.session
 
+    def _workbench(self):
+        """The server's one workbench (SpaceClaim and embedded Mechanical), started on first use."""
+        if self._wb is None:
+            make = self.make_workbench
+            if make is None:
+                from src.agent.tools import Workbench  # needs the ANSYS packages; the session reports the ImportError
+
+                make = Workbench
+            self._wb = make(self.out_dir / "session")
+        return self._wb
+
+    def _lent_workbench(self, _out_dir=None):
+        from src.assistant.session import _Borrowed  # close() is a no-op: only shutdown() below closes ANSYS
+
+        return _Borrowed(self._workbench())
+
+    def _study_tools(self):
+        """The shared setup's tools; their ANSYS engine, if any, solves in the server's workbench too."""
+        tools = self.study_api.tools
+        backend = tools.app.backend
+        if hasattr(backend, "workbench_factory"):  # Jack's AnsysBackend: every engine it builds from now on borrows
+            backend.workbench_factory = self._lent_workbench
+        return tools
+
+    def share_workbench(self) -> None:
+        """For the launcher: call before a shared-setup tool runs, so a manual optimize borrows the workbench as well."""
+        if self.study_api is not None:
+            self._study_tools()
+
     def reset(self) -> None:
-        """Close the session, SpaceClaim and Mechanical included. The spend ledger keeps counting across resets."""
+        """End the conversation. ANSYS stays open for the next part; the spend ledger keeps counting across resets."""
         if self.session is not None:
-            self.session.shutdown()
+            self.session.shutdown()  # its workbench is lent, so this ends the conversation only
         self.session, self.part_name, self._study_part = None, None, None
 
     def shutdown(self) -> float:
-        """At launcher exit: close everything and return the USD spent through this server."""
+        """At launcher exit: close everything, SpaceClaim and Mechanical included, and return the USD spent."""
         self.reset()
+        if self._wb is not None:
+            self._wb.close()
+            self._wb = None
         return cost(self.usage)
+
+
+def handoff_reason(part) -> str | None:
+    """Why the shared setup's open part may go to the ANSYS agent unconfirmed, or None for a known bracket."""
+    if part.problems:  # what the emulator can't model: unknown parameters, several loads, values outside the data
+        return part.problems[0]
+    if not part.setup.parameters and not part.candidates:  # plain geometry: only the user can say what it is
+        return "the user says this part is none of the known brackets"
+    return None
 
 
 def _openai_installed() -> bool:

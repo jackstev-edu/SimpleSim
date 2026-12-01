@@ -470,3 +470,145 @@ def test_shared_chat_can_reference_a_previous_manual_run(make, tmp_path):
     assert "Previous manual run" in prompt
     assert result.recommended.design_id in prompt
     assert api.session.front.tools.part.last_result is result
+
+
+# ---------------------------------------------------------------- shared setup: a part that is no known bracket
+
+
+class FakeWorkbench:
+    """Stands in for Role 3's Workbench: records what the session asks of it."""
+
+    def __init__(self, out_dir, made):
+        self.loaded, self.closed = [], 0
+        made.append(self)
+
+    def load_part(self, path):
+        self.loaded.append(Path(path).name)
+
+    def request_stop(self):
+        pass
+
+    def table(self):
+        return [["d1"]]
+
+    def close(self):
+        self.closed += 1
+
+
+class FakeAgent:
+    def __init__(self, wb, client=None):
+        self.wb, self.texts = wb, []
+
+    def run(self, text):
+        self.texts.append(text)
+        yield {"type": "text", "text": "ANSYS agent here. Which face is fixed?"}
+
+
+@pytest.fixture
+def shared(make, tmp_path):
+    """A shared-setup pair (study API, assistant API) with a fake workbench and ANSYS agent."""
+    from src.pydiscovery.server import PyDiscoveryAPI
+
+    made = []
+    study = PyDiscoveryAPI(tmp_path, predictor="power_law")
+    api, client = make(make_workbench=lambda out: FakeWorkbench(out, made), make_agent=FakeAgent)
+    api.study_api = study
+    return study, api, client, made
+
+
+def _open(study, path):
+    out = study.tools.call("open_part", {"path": str(path)})
+    assert out["ok"], out
+    return out["state"]
+
+
+def _odd_part(tmp_path):
+    from dataclasses import replace
+
+    from src.pydiscovery.families import L_BRACKET_V0
+
+    odd = replace(L_BRACKET_V0, labels={k: f"Wobble{i}" for i, k in enumerate(L_BRACKET_V0.labels)})
+    return write_demo_part(tmp_path / "odd.dsco", family=odd)
+
+
+def test_shared_setup_hands_an_unknown_part_to_ansys_without_a_confirmed_card(shared, tmp_path):
+    study, api, client, made = shared
+    assert post(api, "handoff")[0] == 409  # no part open yet
+    state = _open(study, write_demo_part(tmp_path / "plain.scdocx", physics=False))  # plain geometry: no parameters
+    assert state["family"] is None and not state["confirmed"]
+    assert post(api, "send", {"text": "hi"})[0] == 409  # the chat is still locked: nothing is confirmed
+
+    status, events = post(api, "handoff")
+    events = list(events)
+    assert status == 200 and types(events) == ["path", "text", "text", "done"]
+    assert events[0]["path"] == "slow" and "none of the known brackets" in events[0]["reason"]
+    assert events[-1]["path"] == "slow" and events[-1]["part"] == "plain.scdocx" and "run" not in events[-1]
+    assert made[0].loaded == ["plain.scdocx"]
+    out = get(api)[1]
+    assert out["path"] == "slow" and out["part"] == "plain.scdocx" and out["confirmed"] is False
+
+    status, events = post(api, "send", {"text": "The back face is bolted to a wall."})  # no confirmed card needed now
+    assert status == 200 and types(list(events)) == ["text", "done"]
+    agent = api.session.agent
+    assert "Nothing is confirmed yet" in agent.texts[0] and agent.texts[1] == "The back face is bolted to a wall."
+    assert not client.sent  # the fast path's model was never asked about this part
+
+
+def test_shared_setup_handoff_takes_unknown_parameters_and_refuses_a_known_bracket(shared, tmp_path):
+    study, api, _, made = shared
+    state = _open(study, _odd_part(tmp_path))
+    assert state["family"] is None and state["problems"]
+    status, events = post(api, "handoff")
+    events = list(events)
+    assert status == 200 and events[0]["path"] == "slow" and "don't match a known bracket" in events[0]["reason"]
+
+    _open(study, write_demo_part(tmp_path / "l.dsco"))  # the file's own parameters say it is the L-bracket
+    assert get(api)[1]["path"] is None  # the ANSYS conversation was about the other part
+    status, out = post(api, "handoff")
+    assert status == 409 and "L-bracket" in out["message"] and len(made) == 1
+    assert post(api, "send", {"text": "hi"})[0] == 409  # a known bracket still needs its card confirmed
+
+
+def test_the_workbench_outlives_resets_and_closes_once_at_exit(shared, tmp_path):
+    """Embedded Mechanical starts once per process: a reset that closed it broke every later ANSYS use."""
+    study, api, _, made = shared
+    _open(study, _odd_part(tmp_path))
+    list(post(api, "handoff")[1])
+    assert post(api, "reset")[0] == 200 and api.session is None
+    assert made[0].closed == 0  # still running for the next part
+    assert get(api)[1]["path"] is None and post(api, "send", {"text": "hi"})[0] == 409
+
+    _open(study, write_demo_part(tmp_path / "plain.scdocx", physics=False))
+    list(post(api, "handoff")[1])
+    assert len(made) == 1 and made[0].loaded == ["odd.dsco", "plain.scdocx"]  # the same workbench took both parts
+    api.shutdown()
+    assert made[0].closed == 1
+
+
+def test_the_shared_ansys_engine_borrows_the_servers_workbench(make, tmp_path):
+    from src.pydiscovery.server import PyDiscoveryAPI
+
+    made = []
+    study = PyDiscoveryAPI(tmp_path, engine="ansys", predictor="power_law")
+    api, _ = make(make_workbench=lambda out: FakeWorkbench(out, made))
+    api.study_api = study
+    backend = study.tools.app.backend
+    assert backend.workbench_factory is None
+    api.share_workbench()
+    lent = backend.workbench_factory(tmp_path)
+    lent.close()  # the engine closing its loan must not close ANSYS
+    assert made[0].closed == 0 and lent.load_part.__self__ is made[0]
+    study.start_session("ansys", "power_law")  # a fresh tools session gets the loan on its next use
+    api.share_workbench()
+    assert study.tools.app.backend.workbench_factory(tmp_path).load_part.__self__ is made[0] and len(made) == 1
+
+
+def test_a_manual_run_before_the_handoff_is_not_sent_as_the_ansys_result(shared, tmp_path):
+    study, api, _, _ = shared
+    _open(study, write_demo_part(tmp_path / "plain.scdocx", physics=False))
+    assert study.tools.call("use_family", {"family": "l_bracket_v0"})["ok"]  # the user tried a bracket first
+    for name, args in [("set_support", {}), ("set_load", {"force_n": 500}), ("set_material", {"material": "structural_steel"}),
+                       ("confirm_setup", {}), ("optimize_design", {})]:
+        assert study.tools.call(name, args)["ok"], name
+    events = list(post(api, "handoff")[1])  # then says it is none of them after all
+    assert events[0]["path"] == "slow" and "run" not in events[-1]
