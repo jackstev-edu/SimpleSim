@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from src.assistant.decision_log import DecisionLog
+from src.assistant.dimensions import recorded_note, vary_from_reply
 from src.assistant.explain import explain
 from src.assistant.path_rule import FAST_MATERIALS, outside_family
 from src.assistant.study import StudyInputs, build_constraints, optimize_blocker
@@ -65,6 +66,9 @@ Rules:
 - A part file with no parameters: ask whether it is the L-bracket. Never decide that yourself. If the
   user says it is not the L-bracket, call switch_to_ansys.
 - Store the safety factor, objective and limits with record_study_inputs as soon as the user gives them.
+- Dimensions: when the user says which dimensions stay fixed, every other dimension may change. Store
+  that with record_study_inputs and do not ask about dimensions again. A line in the user's message
+  that starts with "[Recorded by the app" says what is already stored.
 - Show the setup card with the safety factor and objective, and call confirm_setup only after the
   user says yes.
 - Tell the user once which search you are using and why, ending with "say 'use ANSYS' to switch".
@@ -87,6 +91,7 @@ class FrontAgent:
         self.given: dict = {}  # values the user stated in tool calls; the hand-off passes only these on
         self.last_run_dir: Path | None = None
         self.messages: list[dict] = []
+        self._asked = ""  # the assistant's last message: decides whether a bare "all" is about dimensions
         self._pool = ThreadPoolExecutor(max_workers=1)  # Mechanical must stay on one thread
         self._closed = False
 
@@ -183,10 +188,21 @@ class FrontAgent:
 
     # ------------------------------------------------------------ the loop
 
+    def _read_dimensions(self, user_text: str) -> str:
+        """Store the dimensions to vary when the reply settles them, and tell the model so (src/assistant/dimensions.py)."""
+        part = self.tools.part
+        family = part.family if part is not None else None
+        vary = vary_from_reply(user_text, family.labels, asked=self._asked) if family is not None else None
+        if vary is None:
+            return user_text
+        self.inputs.vary = vary
+        self.log.add("answer", "study inputs from the user", vary=vary)
+        return user_text + "\n" + recorded_note(vary, family.labels)
+
     def run(self, user_text: str) -> Iterator[dict]:
         """One user message; yields text, tool, tool_result, error and handoff events."""
-        self.messages.append({"role": "user", "content": user_text})
         self.log.add("answer", user_text)  # the conversation itself goes in the decision log
+        self.messages.append({"role": "user", "content": self._read_dimensions(user_text)})
         for _ in range(MAX_TOOL_ROUNDS):
             response = self.client.responses.create(
                 model=self.model, instructions=PROMPT, input=self.messages, tools=FUNCTIONS,
@@ -198,6 +214,7 @@ class FrontAgent:
                     text = "".join(c.text for c in item.content if c.type == "output_text")
                     if text.strip():
                         self.log.add("question", text)
+                        self._asked = text
                         yield {"type": "text", "text": text}
                 elif item.type == "function_call":
                     calls.append(item)
