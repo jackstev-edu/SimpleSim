@@ -71,6 +71,10 @@ With neither signal the part opens with `family` None and `candidates` set. Inte
 
 An engine is any class with `name` and `solve(family, design_mm, force_n, material) -> {max_stress_mpa, max_disp_mm, mass_kg}`; see `backends.py`.
 
+## Saved runs
+
+Every optimize that finishes through the GUI's API is written to `outputs/pydiscovery/<time>/` (`study_spec.json`, `prediction.json`, `result.json`, the confirmed card as `setup.txt`, and `verdict.txt`). The assistant's runs are under `outputs/assistant/`. `outputs/` is gitignored. A failed save never loses the result.
+
 ## Predictors
 
 `App(predictor="power_law")` (default) or `App(predictor="gp")` picks the model that shortlists designs before the engine checks them; each part gets the model of its own family, with the part's Poisson's ratio as an input. The power laws are built in. The GP needs scikit-learn and trains from the family's `model_dataset.csv` under `data/processed` (1 s for v0; 4 to 6 minutes for v1 the first time, then cached as a pickle under `data/processed/gp_cache/`, gitignored). `App(runs={"l_bracket_v0": path})` points a family at other training data. See `docs/models.md` for the accuracy of both models on both families; for v1 the GP is the recommended predictor.

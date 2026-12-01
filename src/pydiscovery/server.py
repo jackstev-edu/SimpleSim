@@ -9,6 +9,10 @@ handle() is a pure dispatcher returning (status, json), so the tests call it wit
     POST /api/pydiscovery/demo-part        write the synthetic demo .dsco if missing, then open it
     POST /api/pydiscovery/upload?name=f    raw file bytes in the body; saved under data/raw/uploads
     POST /api/pydiscovery/tool/<name>      JSON args; returns tools.call(name, args)
+
+Every optimize that finishes is also written to outputs/pydiscovery/<time>/ (study_spec.json,
+prediction.json, result.json, setup.txt), as the assistant's own runs are under outputs/assistant/:
+a search run from the setup card must leave the same record as one run from the chat.
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import traceback
+from datetime import datetime
 from pathlib import Path
 
 from .backends import BACKENDS
@@ -38,6 +43,7 @@ class PyDiscoveryAPI:
         self.root = Path(root)
         self.uploads = self.root / "data" / "raw" / "uploads"
         self.saves = self.root / "data" / "processed" / "pydiscovery_gui"
+        self.runs = self.root / "outputs" / "pydiscovery"  # one folder per finished search; outputs/ is gitignored
         self.demo_part = self.root / "data" / "raw" / "l_bracket_demo.dsco"
         self.engine = self.predictor = self.predictor_note = None
         self.tools: PyDiscoveryTools | None = None
@@ -134,7 +140,25 @@ class PyDiscoveryAPI:
                 out["verdict"] = {"text": template_verdict(out["result"], out.get("prediction")), "source": "template", "warnings": []}
             except Exception:  # noqa: BLE001 - the optimize result must never be lost over its summary; the GUI shows none
                 traceback.print_exc()
+            try:
+                out["run_dir"] = str(self._save_run(out))
+            except Exception:  # noqa: BLE001 - nor over a full disk or a read-only folder
+                traceback.print_exc()
         return 200, out
+
+    def _save_run(self, out: dict) -> Path:
+        """Write one finished search to its own folder under outputs/pydiscovery and return the folder."""
+        run = self.runs / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        run.mkdir(parents=True)
+        for name in ("study_spec", "prediction", "result"):
+            if out.get(name) is not None:
+                (run / f"{name}.json").write_text(json.dumps(out[name], indent=1), encoding="utf-8")
+        part = self.tools.part
+        if part is not None:
+            (run / "setup.txt").write_text(part.describe(), encoding="utf-8")  # the card the user confirmed
+        if isinstance(out.get("verdict"), dict):
+            (run / "verdict.txt").write_text(str(out["verdict"].get("text", "")), encoding="utf-8")
+        return run
 
     def default_save_path(self) -> Path:
         """data/processed/pydiscovery_gui/<part stem>_optimized.dsco for Discovery parts, .json otherwise."""

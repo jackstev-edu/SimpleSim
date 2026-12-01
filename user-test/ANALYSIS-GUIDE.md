@@ -19,6 +19,7 @@ Prepared by Yunus on 2026-11-28; the analysis is Arin's.
 | `questionnaire.docx` | Background, start/end time and mass per task, 8 ratings (1-5), 6 short answers |
 | `outputs/assistant/conversation-<time>.md` / `.jsonl` | **One per uploaded part.** Every user message (`answer`), every assistant reply (`question`), setup and study inputs (`spec`), result and explanation, saved after every turn |
 | `outputs/assistant/<time>/` | One folder per finished search: `study_spec.json`, `result.json`, `explanation.txt`, `decision_log.*` |
+| `outputs/pydiscovery/<time>/` | One folder per search run from the setup card without the chat (added 2026-12-01, after P1): `study_spec.json`, `prediction.json`, `result.json`, `setup.txt`, `verdict.txt` |
 | `outputs/assistant/handoff_log-*` | Only if the assistant tried to switch to ANSYS (not available on his Mac) |
 | `spend.csv` | Cost ledger. A row is added only when the app is stopped with Control + C, so it may be missing |
 

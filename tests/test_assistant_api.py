@@ -656,3 +656,13 @@ def test_standalone_upload_of_a_damaged_file_hands_off_instead_of_crashing(make)
     assert status == 200 and types(events)[0] == "path" and "error" not in types(events)
     assert events[0]["path"] == "slow" and "can't be read" in events[0]["reason"]
     assert made[0].loaded == ["broken.dsco"] and not client.sent
+
+
+def test_a_chat_optimize_is_saved_under_outputs(make, tmp_path):
+    """The other half of the P1 check: the assistant's run folder and conversation are on disk after the turn."""
+    _, done = _optimize_turn(make, tmp_path)
+    assert done["run"]["result"]["recommended"] is not None
+    assistant = tmp_path / "outputs" / "assistant"
+    runs = [d for d in assistant.iterdir() if d.is_dir()]
+    assert len(runs) == 1 and {"study_spec.json", "result.json", "explanation.txt"} <= {f.name for f in runs[0].iterdir()}
+    assert list(assistant.glob("conversation-*.md"))  # saved after every turn, however the app is closed later
