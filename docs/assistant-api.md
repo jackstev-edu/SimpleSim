@@ -141,6 +141,8 @@ The shared launcher puts the setup card above chat in **Agent**. The browser upl
 
 A part the fast search can't take never gets a confirmed card, so the card offers the ANSYS search instead: **None of these: use the ANSYS search** next to the bracket picker for a file without parameters, or **Use the ANSYS search for this part** when the file's parameters match no known bracket or the card lists a problem. The button posts to `/api/assistant/handoff`. The server allows it when the part has problems or has no parameters of its own, and answers `409` for a known bracket, which goes through its card and can still ask for ANSYS in the chat. After the hand-off the status reports `path: "slow"`, `send` works without a confirmed card, and the viewport shows a note in place of the L-bracket drawing. The picker starts on a placeholder, so no bracket is chosen for the user.
 
+A file the reader cannot open at all (a damaged `.dsco`, a container that is not a Discovery or SpaceClaim document) has no card. PyDiscovery's upload route then answers `ok: false` with the reader's message and `unreadable: {"part": <name>}`, drops the earlier part, and keeps the upload. The card shows the message with **Use the ANSYS search for this part**, and `/api/assistant/handoff` starts the ANSYS agent on the uploaded file. The standalone upload route hands such a file to ANSYS by itself.
+
 The standalone assistant API still accepts its upload route. With a shared setup, use the setup card's upload route. **Reset** clears the conversation and keeps the confirmed part available to start a new chat. Streamed results still populate Variations, Graphs, and Recommendations.
 
 ## What the fitted engine changes
