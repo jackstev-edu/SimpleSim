@@ -50,3 +50,15 @@ to answer") and **3 on item 4** ("the assistant understood my request").
    people may rely on it and its mistakes would go unchecked.
 6. **Session cost not logged.** The returned `spend.csv` had no row for his session,
    so it was not uploaded.
+
+## Follow-up, 2026-12-01
+
+Checked against the build P1 ran (commit `6f63cd3`).
+
+- **Task 1 output (observation 3).** Nothing in that build deletes or overwrites `outputs`: Reset removes no files,
+  every conversation and run folder has its own time stamp, and the collect script copies the whole folder. The one
+  way to finish a task with nothing saved was the PyDiscovery tab, which the page opened on: its Optimize button
+  wrote no output, and it makes no model call. That fits both gaps (no Task 1 files, no cost row), but the log cannot
+  prove it. His 0.0664 kg was not reproduced on either test part over a grid of materials, loads and limits.
+  Fixed: a search run from the setup card is now saved under `outputs/pydiscovery/<time>/`
+  (`tests/test_pydiscovery_server.py`).

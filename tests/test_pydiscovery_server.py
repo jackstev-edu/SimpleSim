@@ -218,3 +218,40 @@ def test_optimize_answer_survives_a_failing_template_verdict(api, monkeypatch):
     tool(api, "confirm_setup")
     status, out = tool(api, "optimize_design", {"constraints": LIMITS})
     assert status == 200 and out["ok"] is True and "result" in out and "verdict" not in out
+
+
+# ---------------------------------------------------------------- every finished search leaves a record
+
+
+def test_a_manual_optimize_is_saved_under_outputs_like_a_chat_run(api, tmp_path):
+    """User test P1: a task finished from the setup card left nothing to collect, because only chat runs were saved."""
+    post(api, "/api/pydiscovery/demo-part")
+    tool(api, "confirm_setup")
+    assert not (tmp_path / "outputs").exists()  # nothing is written before a search finishes
+    status, out = tool(api, "optimize_design", {"constraints": LIMITS})
+    assert status == 200 and out["ok"]
+    runs = sorted((tmp_path / "outputs" / "pydiscovery").iterdir())
+    assert len(runs) == 1 and Path(out["run_dir"]) == runs[0]
+    saved = {f.name for f in runs[0].iterdir()}
+    assert saved == {"study_spec.json", "prediction.json", "result.json", "setup.txt", "verdict.txt"}
+    result = Result.model_validate_json((runs[0] / "result.json").read_text(encoding="utf-8"))
+    assert result.model_dump(mode="json") == out["result"]  # the file is the run the user saw
+    StudySpec.model_validate_json((runs[0] / "study_spec.json").read_text(encoding="utf-8"))
+    Prediction.model_validate_json((runs[0] / "prediction.json").read_text(encoding="utf-8"))
+    assert "confirmed by the user" in (runs[0] / "setup.txt").read_text(encoding="utf-8")
+
+    tool(api, "optimize_design", {"constraints": LIMITS})  # a second search gets its own folder
+    assert len(list((tmp_path / "outputs" / "pydiscovery").iterdir())) == 2
+
+
+def test_a_refused_optimize_saves_nothing_and_a_failed_save_keeps_the_result(api, tmp_path, monkeypatch):
+    post(api, "/api/pydiscovery/demo-part")
+    status, out = tool(api, "optimize_design", {"constraints": LIMITS})  # not confirmed yet
+    assert out["ok"] is False and not (tmp_path / "outputs").exists()
+    tool(api, "confirm_setup")
+
+    def full_disk(_out):
+        raise OSError("No space left on device")
+    monkeypatch.setattr(api, "_save_run", full_disk)
+    status, out = tool(api, "optimize_design", {"constraints": LIMITS})
+    assert status == 200 and out["ok"] and out["result"]["recommended"] is not None and "run_dir" not in out
