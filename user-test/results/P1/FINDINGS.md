@@ -66,3 +66,9 @@ Checked against the build P1 ran (commit `6f63cd3`).
   after spending something. Collecting the results while the app still ran, or closing the Terminal window,
   left no row. Fixed: the launcher now writes the session's row after every assistant turn and updates it in
   place (`SpendRow` in `src/llm.py`, `tests/test_assistant_api.py`).
+- **Dimension question (observation 2).** Two causes. The quick reply under "Should the search vary all the
+  other dimensions?" was again "Keep the hole diameter fixed", which does not answer a yes or no question; that was
+  fixed on 2026-11-30 (quick replies answer the question that was asked). And the model did not take
+  a dimension to keep as an answer about the ones to vary. Fixed: `src/assistant/dimensions.py` reads "keep X fixed",
+  "all except X" and "all" from the reply in code, stores the dimensions to vary before the model answers and tells
+  the model not to ask again (`tests/test_assistant_dimensions.py` replays his replies 18 and 22).
