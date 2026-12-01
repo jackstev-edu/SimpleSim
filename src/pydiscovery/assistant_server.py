@@ -86,8 +86,9 @@ class AssistantAPI:
         available, message, flags = self.availability()
         spent = cost(self.usage)
         part = self.study_api.tools.part if self.study_api else None
-        name = (Path(part.setup.path).name if part else None) if self.study_api else self.part_name
-        current = self.session is not None and (not self.study_api or part is self._study_part)
+        item = self._study_item() if self.study_api else None
+        name = (Path(_item_path(item)).name if item is not None else None) if self.study_api else self.part_name
+        current = self.session is not None and (not self.study_api or (item is not None and item is self._study_part))
         return {"ok": True, "available": available, "message": message, **flags,
                 "engine": self.study_api.engine if self.study_api else self.engine, "model": MODEL, "mode": MODE,
                 "budget_usd": round(self.budget_usd, 6), "spent_usd": round(spent, 6), "budget_left_usd": round(max(self.budget_usd - spent, 0.0), 6),
@@ -184,8 +185,9 @@ class AssistantAPI:
             tools = self._study_tools()
             part = tools.part
             # the ANSYS agent already has this part: it asks for the setup itself, so no confirmed card is needed
-            slow = self.session is not None and self.session.path == "slow" and part is not None and part is self._study_part
-            if not available or part is None or not (part.confirmed or slow):
+            item = self._study_item()
+            slow = self.session is not None and self.session.path == "slow" and item is not None and item is self._study_part
+            if not available or not (slow or (part is not None and part.confirmed)):
                 self._turn.release()
                 return (503, {"ok": False, "message": message}) if not available else (
                     409, {"ok": False, "message": "Open a part and confirm the setup before sending a message."})
@@ -220,17 +222,20 @@ class AssistantAPI:
             return 409, {"ok": False, "message": "A turn is still running. Wait for it to finish, or stop it first."}
         try:
             tools = self._study_tools()
-            part = tools.part
-            reason = handoff_reason(part) if part is not None else None
+            part, item = tools.part, self._study_item()
+            if part is not None:
+                reason = handoff_reason(part)
+            else:  # a file the reader refused: ANSYS can still try the real geometry
+                reason = f"the fast search cannot read this file ({item['message']})" if item is not None else None
             if reason is None:
                 self._turn.release()
                 return 409, {"ok": False, "message": "Open a part first." if part is None else (
                     f"This part is the {part.family.title}. Confirm its setup, then ask for ANSYS in the chat if you want it."
                     if part.family is not None else "Choose which bracket this is in the setup card first.")}
             session = self._session()
-            events = session.attach_unknown_part(tools, reason)
-            self._study_part, self.part_name = part, Path(part.setup.path).name
-            self._sent_result = id(part.last_result)  # a manual run from before the hand-off is not this conversation's result
+            events = session.attach_unknown_part(tools, reason, path=None if part is not None else item["path"])
+            self._study_part, self.part_name = item, Path(_item_path(item)).name
+            self._sent_result = id(getattr(part, "last_result", None))  # a manual run from before the hand-off is not this conversation's result
         except Exception:
             self._turn.release()
             raise
@@ -336,6 +341,10 @@ class AssistantAPI:
             backend.workbench_factory = self._lent_workbench
         return tools
 
+    def _study_item(self):
+        """What the setup card has open: the part, or the record of an upload the reader could not open."""
+        return self.study_api.tools.part or getattr(self.study_api, "unread", None)
+
     def share_workbench(self) -> None:
         """For the launcher: call before a shared-setup tool runs, so a manual optimize borrows the workbench as well."""
         if self.study_api is not None:
@@ -354,6 +363,10 @@ class AssistantAPI:
             self._wb.close()
             self._wb = None
         return cost(self.usage)
+
+
+def _item_path(item) -> str:
+    return item["path"] if isinstance(item, dict) else item.setup.path
 
 
 def handoff_reason(part) -> str | None:

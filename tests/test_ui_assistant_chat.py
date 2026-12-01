@@ -250,3 +250,31 @@ def test_unified_agent_hands_a_new_part_to_the_ansys_search(open_gui):
     page.locator('[data-pyd="family"]').click()
     expect(page.locator('#sharedSetupForm input[name="thickness_mm"]')).to_have_count(1)
     assert errors == []
+
+
+def test_unified_agent_offers_ansys_for_a_file_it_cannot_read(open_gui, tmp_path):
+    """A damaged upload used to leave the earlier part's card on screen with an error and no way forward."""
+    made = []
+    page, expect, client, errors = open_gui(shared_setup=True, make_workbench=lambda out: FakeWorkbench(out, made),
+                                            make_agent=FakeAgent)
+    page.locator("#pydFile").set_input_files(str(write_demo_part(tmp_path / "good.dsco")))
+    expect(page.locator("#pyd .pname")).to_have_text("good.dsco")
+    expect(page.locator("#sharedSetupForm")).to_have_count(1)
+    page.locator("#pydFile").set_input_files(
+        {"name": "broken.dsco", "mimeType": "application/octet-stream", "buffer": b"not a zip"})
+    expect(page.locator("#pyd .pname")).to_have_text("broken.dsco")
+    expect(page.locator("#pyd .perr")).to_contain_text("can't be read")
+    expect(page.locator("#sharedSetupForm")).to_have_count(0)  # not the earlier part's card
+    expect(page.locator("#astSend")).to_be_disabled()
+    page.get_by_role("button", name="Use the ANSYS search for this part").click()
+    expect(page.locator("#log")).to_contain_text("ANSYS search: the fast search cannot read this file")
+    expect(page.locator("#log")).to_contain_text("ANSYS agent here. Which face is fixed?")
+    expect(page.locator("#astStatus")).to_contain_text("Part broken.dsco on the ANSYS search")
+    expect(page.locator("#scenebox")).to_contain_text("Geometry preview unavailable")
+    expect(page.locator("#astSend")).to_be_enabled()
+    assert made[0].loaded == ["broken.dsco"] and not client.sent
+    page.click("#astReset")
+    expect(page.get_by_role("button", name="Use the ANSYS search for this part")).to_be_visible()
+    page.locator("#pydFile").set_input_files(str(write_demo_part(tmp_path / "good-again.dsco")))
+    expect(page.locator('#sharedSetupForm input[name="thickness_mm"]')).to_have_count(1)  # a readable part works as before
+    assert errors == []

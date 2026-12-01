@@ -612,3 +612,47 @@ def test_a_manual_run_before_the_handoff_is_not_sent_as_the_ansys_result(shared,
         assert study.tools.call(name, args)["ok"], name
     events = list(post(api, "handoff")[1])  # then says it is none of them after all
     assert events[0]["path"] == "slow" and "run" not in events[-1]
+
+
+# ---------------------------------------------------------------- a file the reader cannot open at all
+
+
+def _upload_to_card(study, name, raw):
+    return study.handle("POST", "/api/pydiscovery/upload", {"name": [name]}, raw)
+
+
+def test_shared_setup_hands_an_unreadable_file_to_ansys(shared, tmp_path):
+    study, api, client, made = shared
+    _open(study, write_demo_part(tmp_path / "l.dsco"))  # an earlier part is open
+    status, out = _upload_to_card(study, "broken.dsco", b"not a zip")
+    assert status == 200 and out["ok"] is False and "can't be read" in out["message"]
+    assert out["unreadable"] == {"part": "broken.dsco"}
+    assert study.tools.part is None  # the earlier part's card must not stand in for this file
+    state = get(api)[1]
+    assert state["part"] == "broken.dsco" and state["path"] is None and state["confirmed"] is False
+    assert post(api, "send", {"text": "hi"})[0] == 409
+
+    status, events = post(api, "handoff")
+    events = list(events)
+    assert status == 200 and events[0]["path"] == "slow" and "cannot read this file" in events[0]["reason"]
+    assert made[0].loaded == ["broken.dsco"]  # ANSYS gets the upload itself
+    state = get(api)[1]
+    assert state["path"] == "slow" and state["part"] == "broken.dsco"
+    status, events = post(api, "send", {"text": "The back face is fixed."})
+    assert status == 200 and types(list(events)) == ["text", "done"] and not client.sent
+
+    good = write_demo_part(tmp_path / "ok.dsco").read_bytes()  # a readable part afterwards starts over
+    assert _upload_to_card(study, "ok.dsco", good)[1]["ok"]
+    state = get(api)[1]
+    assert study.unread is None and state["part"] == "ok.dsco" and state["path"] is None
+    assert post(api, "handoff")[0] == 409  # a known bracket goes through its card
+
+
+def test_standalone_upload_of_a_damaged_file_hands_off_instead_of_crashing(make):
+    made = []
+    api, client = make(make_workbench=lambda out: FakeWorkbench(out, made), make_agent=FakeAgent)
+    status, events = post(api, "upload", b"not a zip", query={"name": ["broken.dsco"]})
+    events = list(events)
+    assert status == 200 and types(events)[0] == "path" and "error" not in types(events)
+    assert events[0]["path"] == "slow" and "can't be read" in events[0]["reason"]
+    assert made[0].loaded == ["broken.dsco"] and not client.sent

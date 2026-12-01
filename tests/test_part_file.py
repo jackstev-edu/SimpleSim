@@ -111,3 +111,14 @@ def test_real_discovery_file():
     assert len(part.variants) == 52 and len(solved) == 2
     dv1 = solved[0]  # Discovery's own safety factor should equal yield over peak stress
     assert dv1.results["Factor of Safety"] == pytest.approx(part.material.yield_mpa / dv1.results["Max. Von Mises Stress [MPa]"], rel=1e-3)
+
+
+def test_a_damaged_container_is_refused_with_a_message_not_a_crash(tmp_path):
+    """A corrupt upload raised BadZipFile, which no caller caught: the GUI answered 500 and offered no way on."""
+    from src.pydiscovery.part_file import UnsupportedPartError, open_part
+
+    for name in ("broken.dsco", "broken.scdocx", "broken.scdoc"):
+        bad = tmp_path / name
+        bad.write_bytes(b"not a zip")
+        with pytest.raises(UnsupportedPartError, match="can't be read"):
+            open_part(bad)

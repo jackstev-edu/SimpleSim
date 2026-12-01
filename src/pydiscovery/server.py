@@ -41,6 +41,7 @@ class PyDiscoveryAPI:
         self.demo_part = self.root / "data" / "raw" / "l_bracket_demo.dsco"
         self.engine = self.predictor = self.predictor_note = None
         self.tools: PyDiscoveryTools | None = None
+        self.unread: dict | None = None  # the last upload when the reader refused it: {"path", "message"}
         self.start_session(engine, predictor)
 
     # ------------------------------------------------------------ session
@@ -56,6 +57,7 @@ class PyDiscoveryAPI:
             runs = {"l_bracket_v0": v0}
         self.tools = PyDiscoveryTools(engine, picked, runs=runs)
         self.engine, self.predictor, self.predictor_note = engine, picked, note
+        self.unread = None
 
     def _pick_predictor(self, predictor: str) -> tuple[str, str]:
         if predictor != "auto":
@@ -100,6 +102,7 @@ class PyDiscoveryAPI:
         if rest == "demo-part":
             if not self.demo_part.exists():
                 write_demo_part(self.demo_part)  # synthetic until a real l_bracket.dsco is saved from Discovery
+            self.unread = None
             return 200, self.tools.call("open_part", {"path": str(self.demo_part)})
         if rest == "upload":
             return self._upload(_first(query, "name"), body)
@@ -164,7 +167,18 @@ class PyDiscoveryAPI:
         self.uploads.mkdir(parents=True, exist_ok=True)
         dst = self.uploads / safe
         dst.write_bytes(body)
-        return 200, self.tools.call("open_part", {"path": str(dst)})
+        try:
+            out = self.tools.call("open_part", {"path": str(dst)})
+        except Exception as exc:  # noqa: BLE001 - whatever the reader hit, the upload itself is not lost
+            traceback.print_exc()
+            out = {"ok": False, "message": f"{safe} could not be read ({type(exc).__name__})."}
+        self.unread = None
+        if not out.get("ok"):
+            # The earlier part is no longer what the user is working on, and this file can still go to ANSYS.
+            self.tools.part = None
+            self.unread = {"path": str(dst), "message": out.get("message") or "the fast search cannot read this file"}
+            out["unreadable"] = {"part": safe}
+        return 200, out
 
 
 def safe_name(name: str) -> str:

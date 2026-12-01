@@ -1928,7 +1928,7 @@ async function runDemo() {
 // If the API is not there (page opened from disk, or served by anything else) the tab stays hidden.
 const PYD_API = "api/pydiscovery", PYD_LIVE = "pydiscovery_live";
 const PYD_NAMES = ["PyDiscovery study_spec", "PyDiscovery prediction", "PyDiscovery result"];
-const PYD = { on: false, setupDirty: false, engine: "", predictor: "", note: "", card: null, busy: "", error: "", last: null, saved: "",
+const PYD = { on: false, setupDirty: false, engine: "", predictor: "", note: "", card: null, unread: null, busy: "", error: "", last: null, saved: "",
   form: { force_n: 500, material: "structural_steel", min_sf: 1.5, max_disp_mm: 0.5, family: "" } };
 const PYD_FAMILY_LABEL = {
   l_bracket_v0: "L-bracket v0",
@@ -1995,7 +1995,11 @@ async function pydOptimize(constraints) {
 }
 async function pydOpen(label, request) {
   const data = await pydRun(label, request);
-  if (data?.ok) {
+  // An upload the reader refused: no card, but the file is on the server and can still go to the ANSYS search.
+  const unread = isObj(data) && isObj(data.unreadable) ? { part: String(data.unreadable.part || "") } : null;
+  if (data?.ok || unread) {
+    PYD.unread = unread;
+    if (unread) PYD.card = null; // the earlier part's card is not this file's
     PYD.last = null; PYD.saved = "";
     if (PYD.shared) {
       $("studySetup").open = true;
@@ -2032,7 +2036,8 @@ function pydCanConfirm(state) {
 const astSlow = () => PYD.shared && AST.status?.path === "slow";
 // A part the fast search can't take may go to the ANSYS agent unconfirmed (handoff_reason in assistant_server.py).
 function pydCanHandoff(state) {
-  if (!PYD.shared || !state || !AST.status?.available || astSlow()) return false;
+  if (!PYD.shared || !AST.status?.available || astSlow()) return false;
+  if (!state) return !!PYD.unread; // a file the reader could not open at all
   return state.problems.length > 0 || (!state.family_ambiguous && (!state.family || state.sources?.dimensions === "family baseline"));
 }
 
@@ -2134,8 +2139,14 @@ function renderPyd() {
         </form>`;
     }
     setup += problems.map((pr) => `<p class="perr">${esc(pr)}</p>`).join("");
-    if (astSlow()) setup += '<p class="mutedp">This part is on the ANSYS search. The assistant asks for the setup in the chat.</p>';
+  } else if (PYD.unread) {
+    setup = `<p class="mutedp">The fast search can't read <b>${esc(PYD.unread.part)}</b>, so it has no setup card.</p>`;
+    if (pydCanHandoff(null)) {
+      setup += `<div class="prow">${btn("handoff", "Use the ANSYS search for this part", true)}</div>
+        <p class="mutedp">ANSYS opens the file itself. It must be installed on this computer.</p>`;
+    }
   }
+  if ((st || PYD.unread) && astSlow()) setup += '<p class="mutedp">This part is on the ANSYS search. The assistant asks for the setup in the chat.</p>';
   const title = $("studySetupTitle");
   title.textContent = astSlow() ? "Part setup · ANSYS search" : st?.confirmed
     ? "Part setup confirmed · " + (PYD_FAMILY_LABEL[st.family] || st.family)
@@ -2155,7 +2166,8 @@ function renderPyd() {
     ${status}
     <h3>Part</h3>
     <div class="prow">${btn("demo", "Use demo L-bracket", true)}<label class="pbtn" for="pydFile">Open part file...</label><input type="file" id="pydFile" accept=".dsco,.scdocx,.scdoc,.step,.stp" hidden${dis}>
-      ${st ? `<span class="pname" title="${esc(st.part)}">${esc(String(st.part).split(/[\\/]/).pop())}</span>` : '<span class="mutedp">No part open</span>'}</div>
+      ${st ? `<span class="pname" title="${esc(st.part)}">${esc(String(st.part).split(/[\\/]/).pop())}</span>`
+        : PYD.unread ? `<span class="pname">${esc(PYD.unread.part)}</span>` : '<span class="mutedp">No part open</span>'}</div>
     <h3>Setup</h3>
     ${setup}
     ${blocker ? `<p class="perr">${esc(blocker)}</p>` : ""}
@@ -2391,7 +2403,7 @@ function astStatusLine() {
   if (!s) return "";
   if (!s.available) return `<span class="off">${esc(s.message)}</span>`;
   if (PYD.shared && !PYD.card?.state.confirmed && !astSlow()) return "Open a part and confirm its setup to start chatting.";
-  const name = PYD.shared ? String(PYD.card.state.part).split(/[\\/]/).pop() : s.part;
+  const name = PYD.shared ? String(PYD.card ? PYD.card.state.part : PYD.unread?.part || "").split(/[\\/]/).pop() : s.part;
   const part = name ? `Part ${esc(name)}` : "No part uploaded yet";
   const path = s.path ? ` on the ${s.path === "fast" ? "fast search" : "ANSYS search"}` : "";
   const money = `$${Number(s.budget_left_usd).toFixed(2)} of $${Number(s.budget_usd).toFixed(2)} budget left`;
@@ -2503,6 +2515,7 @@ async function astHandoff() {
   $("studySetup").open = false;
   await astStream("/handoff", { method: "POST" });
   if (!astSlow()) $("studySetup").open = true; // ANSYS did not start: the card is the way forward again
+  renderPyd();
 }
 $("achat").addEventListener("submit", async (e) => { e.preventDefault(); await astSend($("astText").value.trim()); });
 async function sendQuickReply(e) {
@@ -2534,7 +2547,7 @@ $("astReset").addEventListener("click", async () => {
     if (isObj(d) && d.ok === true) AST.status = d;
   } catch (e) { /* keep the last status */ }
   AST.msgs = []; AST.quick = [];
-  if (PYD.shared && PYD.card && !PYD.card.state.confirmed) $("studySetup").open = true;
+  if (PYD.shared && !PYD.card?.state.confirmed) $("studySetup").open = true;
   renderScene(); renderPyd();
   renderAst();
 });

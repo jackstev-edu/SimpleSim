@@ -144,7 +144,13 @@ def open_part(path: str | Path) -> PartSetup:
     if ext in (".step", ".stp"):
         setup = PartSetup(path=str(p), file_type="step")  # geometry only; everything else comes from the user
     elif ext in (".dsco", ".scdocx", ".scdoc"):
-        setup = _read_container(p)
+        try:
+            setup = _read_container(p)
+        except UnsupportedPartError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - a damaged zip or document: say so, so the caller can offer ANSYS
+            raise UnsupportedPartError(f"{p.name} can't be read: it is damaged or not a real {ext} file "
+                                       f"({type(exc).__name__}).") from exc
     else:
         raise UnsupportedPartError(f"{ext or 'This file type'} isn't supported. Use .dsco, .scdocx, .scdoc or STEP.")
     setup.missing = _missing(setup)
