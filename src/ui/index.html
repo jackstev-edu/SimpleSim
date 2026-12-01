@@ -1669,6 +1669,10 @@ function camera() {
 const poly = (pts) => pts.map((p) => p[0].toFixed(2) + "," + p[1].toFixed(2)).join(" ");
 function renderScene() {
   const box = $("scenebox"), r = S.res ? rowById(S.sel) || S.baseRow : null;
+  if (AST.status?.path === "slow") { // the ANSYS agent has a part of any shape: never draw the L-bracket for it
+    box.innerHTML = `<div class="empty"><b>${esc(AST.status.part || "Uploaded part")}</b><p>Geometry preview unavailable for a part on the ANSYS search. ANSYS works on the real geometry, and its results appear in the Agent chat.</p></div>`;
+    return;
+  }
   box.innerHTML = r ? sceneSvg(r) : "";
 }
 // The drawing for one row. `sfx` makes the clip and gradient ids unique when several copies share the page.
@@ -1925,7 +1929,7 @@ async function runDemo() {
 const PYD_API = "api/pydiscovery", PYD_LIVE = "pydiscovery_live";
 const PYD_NAMES = ["PyDiscovery study_spec", "PyDiscovery prediction", "PyDiscovery result"];
 const PYD = { on: false, setupDirty: false, engine: "", predictor: "", note: "", card: null, busy: "", error: "", last: null, saved: "",
-  form: { force_n: 500, material: "structural_steel", min_sf: 1.5, max_disp_mm: 0.5, family: "l_bracket_v0" } };
+  form: { force_n: 500, material: "structural_steel", min_sf: 1.5, max_disp_mm: 0.5, family: "" } };
 const PYD_FAMILY_LABEL = {
   l_bracket_v0: "L-bracket v0",
   l_bracket_gusset_v1: "Gusseted L-bracket v1",
@@ -2012,6 +2016,7 @@ async function pydOpen(label, request) {
 }
 async function pydUpload(file) {
   if (!file) return;
+  PYD.form.family = "";
   await pydOpen("Uploading " + file.name, () => pydFetch("/upload?name=" + encodeURIComponent(file.name), { method: "POST", body: file }));
 }
 function pydFamilyBlocker(state) {
@@ -2023,8 +2028,15 @@ function pydFamilyBlocker(state) {
 function pydCanConfirm(state) {
   return !!state && !state.missing.length && !state.problems.length && !pydFamilyBlocker(state);
 }
+// Shared setup: the ANSYS agent has the open part, so the chat runs without a confirmed card.
+const astSlow = () => PYD.shared && AST.status?.path === "slow";
+// A part the fast search can't take may go to the ANSYS agent unconfirmed (handoff_reason in assistant_server.py).
+function pydCanHandoff(state) {
+  if (!PYD.shared || !state || !AST.status?.available || astSlow()) return false;
+  return state.problems.length > 0 || (!state.family_ambiguous && (!state.family || state.sources?.dimensions === "family baseline"));
+}
 
-function pydSetupFields(state, dis, familyPicker) {
+function pydSetupFields(state, dis, familyPicker, afterFamily = "") {
   const { family, dimensions, support, load, material } = state;
   const name = material?.name || "";
   const materialKey = /6061/i.test(name) ? "aluminum_6061" : /structural steel/i.test(name) ? "structural_steel" : "";
@@ -2032,6 +2044,7 @@ function pydSetupFields(state, dis, familyPicker) {
   return `<form id="sharedSetupForm" class="setup-fields">
     ${familyPicker ? `<div class="prow">${familyPicker}</div>` :
       `<label>Bracket family <input readonly value="${esc(PYD_FAMILY_LABEL[family] || "Unknown")}"></label>`}
+    ${afterFamily}
     ${dimensions.map(({ name, contract_name, value_mm, low_mm, high_mm }) =>
       `<label>${esc(name)} (mm) <input type="number" name="${esc(contract_name)}" value="${esc(value_mm)}"
         min="${esc(low_mm)}" max="${esc(high_mm)}" step="any" required${dis}></label>`).join("")}
@@ -2097,14 +2110,18 @@ function renderPyd() {
     const fill = [];
     if (needs("use_family") || st.sources?.dimensions === "family baseline") {
       const families = st.family_ambiguous ? st.family_candidates : Object.entries(PYD_FAMILY_LABEL).map(([key, title]) => ({key, title}));
-      if (!families.some(({key}) => key === f.family)) f.family = families[0].key;
-      const options = families.map(({key, title}) => `<option value="${esc(key)}"${f.family === key ? " selected" : ""}>${esc(title)}</option>`).join("");
-      fill.push(`<label>Which bracket? <select data-form="family"${dis}>${options}</select> ${btn("family", "Use this bracket", true)}</label>`);
+      if (!families.some(({key}) => key === f.family)) f.family = ""; // never preselected: the user says which bracket it is
+      const options = `<option value="" disabled${f.family ? "" : " selected"}>Choose a bracket…</option>`
+        + families.map(({key, title}) => `<option value="${esc(key)}"${f.family === key ? " selected" : ""}>${esc(title)}</option>`).join("");
+      fill.push(`<label>Which bracket? <select data-form="family"${dis}>${options}</select> ${btn("family", "Use this bracket", !!f.family)}</label>`);
     }
     if (!PYD.shared && needs("supports")) fill.push(`<label>Supports ${btn("support", "Fix the back face", true)}</label>`);
     if (!PYD.shared && needs("load")) fill.push(`<label>Load <input type="number" data-form="force_n" value="${esc(f.force_n)}" min="0" step="10"${dis}> N ${btn("load", "Set load", true)}</label>`);
     if (!PYD.shared && needs("material")) fill.push(`<label>Material <select data-form="material"${dis}>${["structural_steel", "aluminum_6061"].map((m) => `<option value="${m}"${f.material === m ? " selected" : ""}>${m}</option>`).join("")}</select> ${btn("material", "Set material", true)}</label>`);
-    if (PYD.shared) setup = pydSetupFields(st, dis, fill[0]);
+    // The way to ANSYS sits right under the bracket question, where a user with a new part is looking.
+    const handoff = !pydCanHandoff(st) ? "" : `<div class="prow">${btn("handoff", fill.length ? "None of these: use the ANSYS search" : "Use the ANSYS search for this part", true)}</div>
+      <p class="mutedp">${st.family && problems.length ? "The fast search can't take this setup as it is." : "For a part that is not one of the known brackets."} ANSYS must be installed on this computer.</p>`;
+    if (PYD.shared) setup = pydSetupFields(st, dis, fill[0], handoff);
     else if (fill.length) setup += `<div class="prow">${fill.join("")}</div>`;
     if (isTemplateFamily(st.family) && PYD.shared) setup += `<p class="mutedp">${TEMPLATE_LIMIT}</p>`;
     if (isTemplateFamily(st.family) && !PYD.shared) {
@@ -2117,9 +2134,10 @@ function renderPyd() {
         </form>`;
     }
     setup += problems.map((pr) => `<p class="perr">${esc(pr)}</p>`).join("");
+    if (astSlow()) setup += '<p class="mutedp">This part is on the ANSYS search. The assistant asks for the setup in the chat.</p>';
   }
   const title = $("studySetupTitle");
-  title.textContent = st?.confirmed
+  title.textContent = astSlow() ? "Part setup · ANSYS search" : st?.confirmed
     ? "Part setup confirmed · " + (PYD_FAMILY_LABEL[st.family] || st.family)
     : "Part setup";
   if (PYD.shared && st?.confirmed) {
@@ -2158,9 +2176,11 @@ $("pyd").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-pyd]");
   if (!b || b.disabled) return;
   const act = b.dataset.pyd;
-  if (act === "demo") await pydOpen("Opening the demo part", () => pydFetch("/demo-part", { method: "POST" }));
+  if (act === "demo") { PYD.form.family = ""; await pydOpen("Opening the demo part", () => pydFetch("/demo-part", { method: "POST" })); }
+  else if (act === "handoff") await astHandoff();
   else if (act === "family") {
     const family = PYD.form.family;
+    if (!family) return;
     await pydOpen("Selecting " + PYD_FAMILY_LABEL[family], () => pydTool("use_family", { family }));
   } else if (act === "support") await pydRun("Setting the support", () => pydTool("set_support", {}));
   else if (act === "load") await pydRun("Setting the load", () => pydTool("set_load", { force_n: Number(PYD.form.force_n) }));
@@ -2186,6 +2206,7 @@ $("pyd").addEventListener("change", (e) => {
 $("pyd").addEventListener("input", (e) => {
   const k = e.target.dataset.form;
   if (k) PYD.form[k] = e.target.value;
+  if (k === "family") $("pyd").querySelector('[data-pyd="family"]').disabled = !e.target.value;
   if (e.target.form?.id === "sharedSetupForm" && e.target.name && !PYD.setupDirty) {
     PYD.setupDirty = true;
     $("pyd").querySelector('[data-pyd="optimize"]').disabled = true;
@@ -2327,7 +2348,7 @@ function quickFor(ev, dimensions = []) {
 }
 // quick-replies:end
 const chatBlocked = () => !AST.status?.available || AST.busy
-  || (PYD.shared && (PYD.busy || PYD.setupDirty || !PYD.card?.state.confirmed || !!pydFamilyBlocker(PYD.card.state)));
+  || (PYD.shared && (PYD.busy || (!astSlow() && (PYD.setupDirty || !PYD.card?.state.confirmed || !!pydFamilyBlocker(PYD.card.state)))));
 function renderQuick() {
   const replies = PYD.shared ? [] : AST.quick.map((reply) => [reply, reply]);
   fillQuick($("astQuick"), replies, false);
@@ -2369,7 +2390,7 @@ function astStatusLine() {
   const s = AST.status;
   if (!s) return "";
   if (!s.available) return `<span class="off">${esc(s.message)}</span>`;
-  if (PYD.shared && !PYD.card?.state.confirmed) return "Open a part and confirm its setup to start chatting.";
+  if (PYD.shared && !PYD.card?.state.confirmed && !astSlow()) return "Open a part and confirm its setup to start chatting.";
   const name = PYD.shared ? String(PYD.card.state.part).split(/[\\/]/).pop() : s.part;
   const part = name ? `Part ${esc(name)}` : "No part uploaded yet";
   const path = s.path ? ` on the ${s.path === "fast" ? "fast search" : "ANSYS search"}` : "";
@@ -2396,6 +2417,7 @@ async function astStatus() {
   const r = await fetch(AST_API, { cache: "no-store" });
   const d = await r.json();
   if (isObj(d) && d.ok === true) AST.status = d;
+  renderScene(); // the viewport follows the search path
   return d;
 }
 function astLastTool(name) {
@@ -2470,6 +2492,18 @@ async function astSend(text) {
   AST.msgs.push({ who: "user", text });
   await astStream("/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
 }
+// Shared setup: the user says the open part is none of the known brackets, so the ANSYS agent takes it as it is.
+async function astHandoff() {
+  if (!pydCanHandoff(PYD.card?.state) || AST.busy || PYD.busy) return;
+  PYD.last = null; PYD.saved = ""; S.fixtureChat = false; S.run++;
+  $("fixture").querySelector(`option[value="${PYD_LIVE}"]`)?.remove();
+  clearAll(); // results of a bracket tried first are not this part's
+  AST.msgs = [{ who: "user", text: "Use the ANSYS search for this part." }];
+  AST.quick = [];
+  $("studySetup").open = false;
+  await astStream("/handoff", { method: "POST" });
+  if (!astSlow()) $("studySetup").open = true; // ANSYS did not start: the card is the way forward again
+}
 $("achat").addEventListener("submit", async (e) => { e.preventDefault(); await astSend($("astText").value.trim()); });
 async function sendQuickReply(e) {
   const button = e.target.closest("button");
@@ -2500,6 +2534,8 @@ $("astReset").addEventListener("click", async () => {
     if (isObj(d) && d.ok === true) AST.status = d;
   } catch (e) { /* keep the last status */ }
   AST.msgs = []; AST.quick = [];
+  if (PYD.shared && PYD.card && !PYD.card.state.confirmed) $("studySetup").open = true;
+  renderScene(); renderPyd();
   renderAst();
 });
 (async function astInit() {
@@ -2508,6 +2544,7 @@ $("astReset").addEventListener("click", async () => {
     if (!isObj(d) || d.ok !== true) return;
     AST.on = true;
     renderAst();
+    renderPyd(); // the setup card's ANSYS hand-off depends on the assistant's status
   } catch (e) { /* no assistant API: the page behaves as before */ }
 })();
 

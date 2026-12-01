@@ -34,7 +34,7 @@ Open **Recommendations** after optimization. The first card shows what to change
 
 Run `python launch_gui.py --engine fitted --predictor power_law` from the repository root and open **Part setup** on the **Agent** tab.
 
-1. Open a STEP or a part file without named parameters. Choose a geometry in **Which bracket?** and click **Use this bracket**. The picker includes both L-brackets and templates T01 through T10.
+1. Open a STEP or a part file without named parameters. Choose a geometry in **Which bracket?** and click **Use this bracket**. The picker includes both L-brackets and templates T01 through T10. It starts on a placeholder, so nothing is chosen for you. If the part is none of them, click **None of these: use the ANSYS search** on the **Agent** tab: the chat opens on the ANSYS agent, which needs a local ANSYS 2026 R1.
 2. Review the family’s dimensions and bounds in millimeters. **Apply dimensions** checks values against the backend’s geometry rules. Fill missing support, load, and material, then confirm the setup and click **Optimize**.
 3. See the fitted results and the family-specific dimensions in **Variations**, **Graphs**, and **Recommendations**. The viewport reports when a template geometry preview is unavailable.
 

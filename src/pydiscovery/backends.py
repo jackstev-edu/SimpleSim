@@ -113,6 +113,7 @@ class AnsysBackend:
     def __init__(self, mesh_check: bool = False):
         self.mesh_check = mesh_check
         self._engine = None
+        self.workbench_factory = None  # set by a server that owns the one workbench; None: the engine starts its own
 
     @property
     def last_details(self) -> dict:
@@ -128,7 +129,8 @@ class AnsysBackend:
                     "The Ansys engine needs a licensed ANSYS 2026 R1 with PyMechanical and PyAnsys Geometry "
                     f"(Role 3, src/sim). Import failed: {exc}"
                 ) from exc
-            self._engine = AnsysEngine(mesh_check=self.mesh_check)
+            loan = {"workbench_factory": self.workbench_factory} if self.workbench_factory else {}
+            self._engine = AnsysEngine(mesh_check=self.mesh_check, **loan)
         return self._engine.solve(family, design_mm, force_n, material)
 
     def close(self) -> None:
