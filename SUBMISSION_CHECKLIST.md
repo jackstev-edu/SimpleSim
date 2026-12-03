@@ -45,7 +45,7 @@ Self-score against the Functional Prototype Package rubric, with the evidence be
 - **Setup steps:** "Start here" in the README for the launcher, "For developers" for a clone. A fresh clone with the pinned packages passes the tests.
 - **Tests:** 657 passed, 72 skipped (optional ANSYS and CalculiX installs) on the working tree. GitHub's `contracts` workflow passes on `main`.
 - **No credentials.** No key in any tracked file or in git history. `.env`, `openai_key.txt` and `.simplesim/` are gitignored. The key is read from the environment or from `openai_key.txt` and is never printed or logged.
-- **Notebook:** `notebooks/simplesim_surrogates.ipynb`, committed with outputs, ran top to bottom in 116 s from an empty folder (it clones the repo and loads the data from Hugging Face). Run locally, not on Colab's servers.
+- **Notebook:** `notebooks/simplesim_surrogates.ipynb`, committed with outputs, ran top to bottom in 116 s from an empty folder (it clones the repo and loads the data from Hugging Face). That timed run was local; Jack then ran it on Colab with Run all.
 - **Links.** All five links in `SUBMISSION.md` returned 200 without a login, and so did the raw notebook, the ZIP download and the pinned model files.
 
 ## Done
