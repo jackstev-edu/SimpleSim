@@ -19,7 +19,7 @@ Fast stand-ins for a finite-element solver. Given the dimensions of a steel brac
 
 We trained these models ourselves on our own simulation data. The language model in SimpleSim's chat (OpenAI `gpt-6-luna`) is an off-the-shelf component and is not described here.
 
-- **Try it:** [the SimpleSim GUI](https://huggingface.co/spaces/jackstev/simplesim)
+- **Try it:** download the app and double-click its launcher, [start here](https://github.com/jackstev-edu/SimpleSim#start-here-run-the-app)
 - **Training data:** [jackstev/simplesim-bracket-fea](https://huggingface.co/datasets/jackstev/simplesim-bracket-fea)
 - **Code:** [github.com/jackstev-edu/SimpleSim](https://github.com/jackstev-edu/SimpleSim), `src/models/`
 - **Notebook:** [load, train, evaluate, predict](https://colab.research.google.com/github/jackstev-edu/SimpleSim/blob/main/notebooks/simplesim_surrogates.ipynb)
