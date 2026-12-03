@@ -12,7 +12,9 @@
 2. `uv` downloads Python 3.12 into `.simplesim/python`, creates `.simplesim/venv` and installs `requirements-demo.txt` from PyPI, wheels only.
 3. `fetch_models.py` downloads the two trained Gaussian processes from the Hugging Face model repo at the revision pinned in `models.json`, checks each file's SHA-256 against the value in `models.json`, and puts it in `data/processed/gp_cache`, where `trained_gp()` looks. A file is skipped when the hash, the data table or the scikit-learn version does not match. Any model still missing is then trained from `data/processed` (10 to 40 minutes), so a failed download slows the setup but does not stop it.
 4. Writes `.simplesim/ready`. Later starts skip steps 1 to 3.
-5. Reads an optional `openai_key.txt`, then runs `launch_gui.py`, which serves the page on 127.0.0.1 and opens the browser.
+5. Reads the chat key from `openai_key.txt`, then runs `launch_gui.py`, which serves the page on 127.0.0.1 and opens the browser.
+
+Before step 1, when `OPENAI_API_KEY` is not set and `openai_key.txt` is missing or empty, the launcher asks for an OpenAI key with hidden input. A pasted key is saved to `openai_key.txt` (gitignored); Enter skips, and the chat stays off. It does not ask when there is no terminal to type in.
 
 A failed step prints what to do and stops. Starting the launcher again continues from the step that failed. Deleting `.simplesim` resets it.
 

@@ -10,8 +10,8 @@ No Python, no ANSYS, no account and no key are needed.
 
 1. **Download.** On the [GitHub page](https://github.com/jackstev-edu/SimpleSim), click the green **Code** button, then **Download ZIP**.
 2. **Unzip.** Windows: right-click the zip file and choose **Extract All**. Mac: double-click the zip file.
-3. **Start.** Open the unzipped folder and double-click **Launch SimpleSim GUI**. Windows: the one of type "Windows Batch File". Mac: the one ending in `.command`.
-4. **Wait.** The first start takes about 5 minutes and needs the internet. You do not have to do anything. Then your browser opens SimpleSim by itself. Every later start takes a few seconds.
+3. **Start.** Open the unzipped folder and double-click **Launch SimpleSim GUI**. Windows: the one of type "Windows Batch File". Mac: the one ending in `.command`. It first asks for an OpenAI key: paste yours and press Enter, or just press Enter to skip.
+4. **Wait.** The first start takes about 5 minutes and needs the internet. You do not have to do anything else. Then your browser opens SimpleSim by itself. Every later start takes a few seconds.
 
 Then, in the **Agent** window on the right of the page:
 
@@ -48,7 +48,7 @@ Your computer may warn you because the file came from the internet:
 
 ### Optional: turn on the chat
 
-The chat assistant uses OpenAI and needs a key. Without one, the page says the chat is off and everything above still works. To turn it on, make a text file named `openai_key.txt` in the SimpleSim folder, paste the key into it as one line, and start the launcher again. That file is ignored by git, so it cannot be committed by accident. The app stops the chat at $0.20 per start (`SIMPLESIM_SESSION_BUDGET_USD` changes the cap). It uses `gpt-6-luna` and writes its cost to `practice/spend.csv`.
+The chat assistant uses OpenAI and needs a key. Without one, the page says the chat is off and everything above still works. When the launcher starts and has no key, it asks "Paste an OpenAI key to turn on the chat, or press Enter to skip:"; paste the key and press Enter (it is never shown on screen), or press Enter to go on with the chat off. A pasted key is saved in `openai_key.txt` inside the SimpleSim folder, which git ignores, so the launcher asks only until a key is saved, and deleting that file removes the key. The app stops the chat at $0.20 per start (`SIMPLESIM_SESSION_BUDGET_USD` changes the cap). It uses `gpt-6-luna` and writes its cost to `practice/spend.csv`.
 
 ### If the launcher fails
 

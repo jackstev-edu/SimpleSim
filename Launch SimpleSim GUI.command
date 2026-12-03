@@ -18,6 +18,28 @@ stop_with_help() {
   exit 1
 }
 
+# Optional chat key: asked for until one is saved. It is typed hidden and kept only in this folder.
+SAVED=""
+[ -f openai_key.txt ] && SAVED="$(tr -d '[:space:]' < openai_key.txt)"
+if [ -z "$OPENAI_API_KEY" ] && [ -z "$SAVED" ] && [ -t 0 ]; then
+  echo "The chat needs an OpenAI key. Nothing shows on screen while you paste; that is normal."
+  printf "Paste an OpenAI key to turn on the chat, or press Enter to skip: "
+  trap 'stty echo 2>/dev/null; exit 130' INT TERM  # Ctrl+C must not leave the terminal with echo off
+  stty -echo 2>/dev/null
+  IFS= read -r KEY
+  stty echo 2>/dev/null
+  trap - INT TERM
+  echo
+  KEY="$(printf '%s' "$KEY" | tr -d '[:space:]')"
+  if [ -n "$KEY" ]; then
+    (umask 077; printf '%s\n' "$KEY" > openai_key.txt)  # gitignored; the launcher reads it below
+    echo "Key saved in openai_key.txt in this folder."
+  fi
+  unset KEY
+  echo
+fi
+unset SAVED
+
 if [ ! -f "$BOX/ready" ]; then
   echo "SimpleSim: first-time setup. This happens once and takes about 5 minutes."
   echo "You do not need to do anything. Everything is saved inside this folder."
@@ -49,7 +71,7 @@ if [ ! -f "$BOX/ready" ]; then
   echo
 fi
 
-# Optional chat key: a one-line file next to the launcher, never committed (see .gitignore).
+# The saved key is a one-line file next to the launcher, never committed (see .gitignore).
 if [ -z "$OPENAI_API_KEY" ] && [ -s openai_key.txt ]; then
   OPENAI_API_KEY="$(tr -d '[:space:]' < openai_key.txt)"
   export OPENAI_API_KEY

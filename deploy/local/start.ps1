@@ -19,6 +19,22 @@ function Stop-WithHelp([string]$step) {
     exit 1
 }
 
+# Optional chat key: asked for until one is saved. It is typed hidden and kept only in this folder.
+$keyFile = Join-Path $root "openai_key.txt"
+$saved = ""
+if (Test-Path -LiteralPath $keyFile) { $saved = ("" + (Get-Content -LiteralPath $keyFile -Raw)).Trim() }
+if (-not $env:OPENAI_API_KEY -and -not $saved -and -not ([Console]::IsInputRedirected)) {
+    Write-Host "The chat needs an OpenAI key. To paste, press Ctrl+V or right-click. The key shows as stars."
+    $typed = Read-Host "Paste an OpenAI key to turn on the chat, or press Enter to skip" -AsSecureString
+    $key = (New-Object System.Net.NetworkCredential("", $typed)).Password.Trim()  # plain text stays in memory only
+    if ($key) {
+        [IO.File]::WriteAllText($keyFile, $key)  # gitignored; the launcher reads it below
+        Write-Host "Key saved in openai_key.txt in this folder."
+    }
+    $key = $null
+    Write-Host ""
+}
+
 if (-not (Test-Path -LiteralPath (Join-Path $box "ready"))) {
     Write-Host "SimpleSim: first-time setup. This happens once and takes about 5 minutes."
     Write-Host "You do not need to do anything. Everything is saved inside this folder."
@@ -52,8 +68,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $box "ready"))) {
     Write-Host ""
 }
 
-# Optional chat key: a one-line file next to the launcher, never committed (see .gitignore).
-$keyFile = Join-Path $root "openai_key.txt"
+# The saved key is a one-line file next to the launcher, never committed (see .gitignore).
 if (-not $env:OPENAI_API_KEY -and (Test-Path -LiteralPath $keyFile)) {
     $key = (Get-Content -LiteralPath $keyFile -Raw).Trim()
     if ($key) { $env:OPENAI_API_KEY = $key }
