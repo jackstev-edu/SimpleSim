@@ -7,6 +7,10 @@ venv/
 
 # Secrets
 .env
+openai_key.txt
+
+# The launcher's private Python, packages and download cache
+.simplesim/
 
 # Data and models
 data/raw/*

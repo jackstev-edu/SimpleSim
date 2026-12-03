@@ -1,0 +1,19 @@
+{
+ "repo": "jackstev/simplesim-bracket-surrogates",
+ "revision": "38bfc880d9867fcc6348834739d408e91229b725",
+ "sklearn": "1.9.1",
+ "files": {
+  "l_bracket_v0": {
+   "path": "gp/gp_l_bracket_v0.pkl",
+   "bytes": 709708,
+   "sha256": "bf36dfeb23f10474d065241cdf57274c6118d29dfc5870ffe5b3fc4e0f9588c5",
+   "data_sha256": "c028c6ea36fe7cf16019b15bfb608b4a766c43aaaa646e3e218828d8857cd35d"
+  },
+  "l_bracket_gusset_v1": {
+   "path": "gp/gp_l_bracket_gusset_v1.pkl",
+   "bytes": 67841254,
+   "sha256": "10283af36823224de64b59a3631127c3bc3e28665b74c5e9bc2a5d8601533552",
+   "data_sha256": "db66256580cce6253ae7b043566a1e0ad14bcbd61f2af6dbf66e6c7306ea20b2"
+  }
+ }
+}

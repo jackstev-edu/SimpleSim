@@ -2,3 +2,8 @@
 data/processed/formal_multifamily_v1/** -text
 
 data/processed/formal_multifamily_v1/** whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Launchers need fixed line endings in every checkout and zip download.
+/Launch*.bat text eol=crlf
+/Launch*.command text eol=lf
+/deploy/local/*.ps1 text eol=crlf
