@@ -2,6 +2,17 @@
 
 Prepared by Yunus on 2026-11-28; the analysis is Arin's.
 
+## Second tester (P2): what changed since P1
+
+Package rebuilt on 2026-12-03 from `main` 3ea8ba0. Same two tasks, facts and questionnaire. **Do not compare P1 and P2 one to one:**
+
+- **The setup card now comes first** (PR #22). The tester opens the part, fills in Support, Load and Material on the card and confirms it before the chat opens. So in Task 2 the assistant only asks about the safety factor, the dimensions to vary and a final confirmation. Support, load and material are no longer chat questions, and the card offers only "Aluminum 6061", so there is no alloy question. P1's results on "asks for what was missing" are therefore not comparable.
+- **The quick replies now fit the question** (PRs #16 and #19). P1's "asked 4 times" problem should be gone.
+- **Task 1's result is now saved.** P1's reported 0.066 kg was DV1 of the example table that the app shows at start. The tester doc now says to ignore that table.
+- The tester may use **Windows** (`start.bat`, `collect_results.bat`).
+- Setup now trains the two prediction models (10 to 20 minutes in total). Before this, the first Task 2 search took about 6 minutes.
+- Dry run 2026-12-03 (Windows, clean env): Task 1 gave 0.2307 kg at SF 1.57. Task 2 gave 20 % lighter at SF 1.71, with the same design as below.
+
 ## The test
 
 - One tester, **P1**: an engineer with little ANSYS experience, on a Mac with nothing installed.
