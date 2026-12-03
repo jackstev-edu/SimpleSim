@@ -154,6 +154,30 @@ CACHE_DIR = Path("data/processed/gp_cache")  # gitignored (*.pkl); a trained v1 
 RESTARTS = {V0: 3, V1: 1}  # v1 keeps one restart, as in the benchmark; the band scales above match it
 
 
+def cache_file(family: str = V0, source: str | Path | None = None, cache_dir: str | Path | None = CACHE_DIR,
+               restarts: int | None = None, max_train: int | None = None) -> Path | None:
+    """Where trained_gp keeps this family's fit, or None when there is no data file or no cache folder.
+
+    The name carries the data file's size and modification time, the restarts, the training subset and
+    scikit-learn's version, so a changed dataset or package gets a new file.
+    """
+    from .datasets import resolve_source
+
+    path = resolve_source(source if source is not None else family)
+    if cache_dir is None or not path.exists():
+        return None
+    stat = path.stat()
+    try:
+        import sklearn
+
+        version = sklearn.__version__
+    except ImportError:  # GPPredictor raises the helpful message
+        version = "none"
+    restarts = RESTARTS.get(family, 3) if restarts is None else restarts
+    key = f"{family}_{stat.st_size}_{int(stat.st_mtime)}_{restarts}_{max_train}_{version}".replace(".", "_")
+    return Path(cache_dir) / f"{key}.pkl"
+
+
 def trained_gp(family: str = V0, source: str | Path | None = None, cache_dir: str | Path = CACHE_DIR, **kwargs) -> GPPredictor:
     """A GP for a family from its model_dataset.csv (or `source`), cached on disk so training happens once per dataset.
 
@@ -162,21 +186,13 @@ def trained_gp(family: str = V0, source: str | Path | None = None, cache_dir: st
     """
     import pickle
 
-    from .datasets import FAMILY_DIRS, resolve_source
+    from .datasets import resolve_source
 
     path = resolve_source(source if source is not None else family)
     restarts = kwargs.pop("restarts", RESTARTS.get(family, 3))
-    if cache_dir is None or not path.exists():
+    cache = cache_file(family, source, cache_dir, restarts, kwargs.get("max_train"))
+    if cache is None:
         return GPPredictor(path, family=family, restarts=restarts, **kwargs)
-    stat = path.stat()
-    try:
-        import sklearn
-
-        version = sklearn.__version__
-    except ImportError:  # GPPredictor raises the helpful message
-        version = "none"
-    key = f"{family}_{stat.st_size}_{int(stat.st_mtime)}_{restarts}_{kwargs.get('max_train')}_{version}".replace(".", "_")
-    cache = Path(cache_dir) / f"{key}.pkl"
     if cache.exists():
         try:
             gp = pickle.loads(cache.read_bytes())
