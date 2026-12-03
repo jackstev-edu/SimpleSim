@@ -258,7 +258,8 @@ class AssistantAPI:
                            "budget_exceeded": True}
                 except Exception as exc:  # noqa: BLE001 - the browser gets one line, the console the traceback
                     traceback.print_exc()
-                    yield {"type": "error", "text": f"Server error: {type(exc).__name__}: {str(exc)[:200]}"}
+                    plain = key_error_text(exc)  # a rejected or empty key is the user's to fix, not a server fault
+                    yield {"type": "error", "text": plain or f"Server error: {type(exc).__name__}: {str(exc)[:200]}"}
                 yield self._done()
             finally:
                 self.log_spend()  # now, not at exit: the app may be killed or its results collected while it runs
@@ -392,6 +393,17 @@ def handoff_reason(part) -> str | None:
         return part.problems[0]
     if not part.setup.parameters and not part.candidates:  # plain geometry: only the user can say what it is
         return "the user says this part is none of the known brackets"
+    return None
+
+
+def key_error_text(exc: Exception) -> str | None:
+    """A plain sentence when OpenAI refused the key or its credit ran out, or None for any other error."""
+    name, text = type(exc).__name__, str(exc)
+    still = "Manual optimization in the setup card still works."
+    if "insufficient_quota" in text or "exceeded your current quota" in text:
+        return f"The assistant can't answer: the OpenAI key is out of credit. {still}"
+    if name in ("AuthenticationError", "PermissionDeniedError") or "invalid_api_key" in text:
+        return f"The assistant can't answer: OpenAI rejected the API key. Set a valid OPENAI_API_KEY and restart. {still}"
     return None
 
 

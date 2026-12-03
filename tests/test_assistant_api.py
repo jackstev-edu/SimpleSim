@@ -260,6 +260,35 @@ def test_budget_cap_ends_the_turn_with_an_error_event(make, tmp_path):
     assert get(api)[1]["budget_left_usd"] == 0 and get(api)[1]["busy"] is False
 
 
+class AuthenticationError(Exception):
+    """Stands in for openai.AuthenticationError, which the server matches by name."""
+
+
+class _Refusing(FakeOpenAI):
+    """A client whose every call fails the way OpenAI fails for a bad or empty key."""
+
+    def __init__(self, exc):
+        super().__init__()
+        self.exc = exc
+
+    def create(self, **kwargs):
+        raise self.exc
+
+
+@pytest.mark.parametrize("exc, phrase", [
+    (AuthenticationError("Error code: 401 - Incorrect API key provided: sk-ab****yz."), "rejected the API key"),
+    (RuntimeError("Error code: 429 - You exceeded your current quota (insufficient_quota)"), "out of credit"),
+])
+def test_a_rejected_or_empty_key_is_said_in_plain_words(tmp_path, monkeypatch, exc, phrase):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    api = AssistantAPI(tmp_path, engine="fitted", make_client=lambda: _Refusing(exc))
+    events = upload(api, tmp_path)
+    error = next(e for e in events if e["type"] == "error")
+    assert phrase in error["text"] and "Manual optimization" in error["text"]
+    assert "Server error" not in error["text"] and "sk-" not in error["text"]  # no raw exception, no key fragment
+    assert types(events)[-1] == "done" and get(api)[1]["busy"] is False
+
+
 def test_a_second_turn_while_one_runs_is_refused(make, tmp_path):
     api, _ = make(reply(say("ok")))
     upload(api, tmp_path)
