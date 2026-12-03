@@ -6,7 +6,7 @@ Self-score against the Functional Prototype Package rubric, with the evidence be
 
 | Criterion | Self-score | Why |
 | --- | --- | --- |
-| Interface | Proficient, Excellent if the local app is approved | The task runs end to end and bad input is handled, but the GUI is a local app, not a hosted one. |
+| Interface | Excellent | The task runs end to end and bad input is handled. The GUI is a local app, which the instructor approved. |
 | Models | Excellent | Two model types we trained, a public card with held-out results, error analysis and limits. |
 | Data | Excellent | Public on Hugging Face with a card, a working viewer and published splits. |
 | Infrastructure | Excellent | Public source, pinned packages, one-step setup, no credentials, every link answers. |
@@ -48,14 +48,17 @@ Self-score against the Functional Prototype Package rubric, with the evidence be
 - **Notebook:** `notebooks/simplesim_surrogates.ipynb`, committed with outputs, ran top to bottom in 116 s from an empty folder (it clones the repo and loads the data from Hugging Face). Run locally, not on Colab's servers.
 - **Links.** All five links in `SUBMISSION.md` returned 200 without a login, and so did the raw notebook, the ZIP download and the pinned model files.
 
+## Done
+
+- **Instructor approval.** Prof. McComb approved the local application by email on Dec 3, 2026, and `SUBMISSION.md` says so.
+- **Canvas submission.** `SUBMISSION.md` was submitted on Canvas on Dec 3, 2026.
+
 ## Only Jack can do
 
-1. **Get the instructor's approval** for a local application, then replace `TODO(Jack): confirm instructor approval` in `SUBMISSION.md`. In the drafted email, change "about 15 minutes" to "about 5 minutes".
-2. **Open the Colab link and choose Runtime, Run all** once. It was executed locally in a clean environment but not on Colab itself.
-3. **Ask a teammate with a Mac** to double-click `Launch SimpleSim GUI.command`. It was tested on Linux, not on macOS.
-4. **Make sure graders have the OpenAI key.** The launcher asks them to paste it on first start. Do not commit a key.
-5. **Tell the team** that the two root launchers now set up their own environment (use `python launch_gui.py --engine ansys` in your own environment for ANSYS or CalculiX) and that the README was reorganized. The team agreement section is unchanged.
-6. **Paste `SUBMISSION.md` into Canvas** before Friday, December 4, 11:59 pm ET.
+1. **Open the Colab link and choose Runtime, Run all** once. It was executed locally in a clean environment but not on Colab itself.
+2. **Ask a teammate with a Mac** to double-click `Launch SimpleSim GUI.command`. It was tested on Linux, not on macOS.
+3. **Make sure graders have the OpenAI key.** The launcher asks them to paste it on first start. Do not commit a key.
+4. **Tell the team** that the two root launchers now set up their own environment (use `python launch_gui.py --engine ansys` in your own environment for ANSYS or CalculiX) and that the README was reorganized. The team agreement section is unchanged.
 
 ## Not done
 
