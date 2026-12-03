@@ -52,13 +52,10 @@ Self-score against the Functional Prototype Package rubric, with the evidence be
 
 - **Instructor approval.** Prof. McComb approved the local application by email on Dec 3, 2026, and `SUBMISSION.md` says so.
 - **Canvas submission.** `SUBMISSION.md` was submitted on Canvas on Dec 3, 2026.
-
-## Only Jack can do
-
-1. **Open the Colab link and choose Runtime, Run all** once. It was executed locally in a clean environment but not on Colab itself.
-2. **Ask a teammate with a Mac** to double-click `Launch SimpleSim GUI.command`. It was tested on Linux, not on macOS.
-3. **Make sure graders have the OpenAI key.** The launcher asks them to paste it on first start. Do not commit a key.
-4. **Tell the team** that the two root launchers now set up their own environment (use `python launch_gui.py --engine ansys` in your own environment for ANSYS or CalculiX) and that the README was reorganized. The team agreement section is unchanged.
+- **Colab run.** The notebook was opened from the Colab link and run with Runtime, Run all.
+- **Mac launcher test.** `Launch SimpleSim GUI.command` was run by double-click on a Mac.
+- **Graders' key.** The graders have the OpenAI key to paste when the launcher asks.
+- **Team informed.** The team knows that the root launchers set up their own environment and that the README was reorganized.
 
 ## Not done
 
