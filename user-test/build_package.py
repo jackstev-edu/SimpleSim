@@ -1,4 +1,4 @@
-"""Build the user-test package for the tester's Mac: a folder outside the repo plus its zip.
+"""Build the user-test package for the tester's Mac or Windows PC: a folder outside the repo plus its zip.
 
     python user-test/build_package.py ../user-test-package     # from the repo root; needs OPENAI_API_KEY set
 
@@ -20,7 +20,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 HERE = REPO / "user-test"
 SKIP = ("practice/results/", "examples/pyansys/", "user-test/")  # old runs (135 MB), ANSYS-only parts, this folder
-TOP = ["start.sh", "collect_results.sh", "requirements-test.txt", "README-tester.docx", "questionnaire.docx", "parts"]
+TOP = ["start.sh", "collect_results.sh", "start.bat", "collect_results.bat", "requirements-test.txt", "README-tester.docx", "questionnaire.docx", "parts"]
 
 
 def build(target: Path, key: str) -> Path:
@@ -40,6 +40,8 @@ def build(target: Path, key: str) -> Path:
         (shutil.copytree if src.is_dir() else shutil.copy2)(src, target / name)
     for sh in target.glob("*.sh"):
         assert b"\r" not in sh.read_bytes(), f"{sh.name} has Windows line endings; bash on the Mac would fail"
+    for bat in target.glob("*.bat"):
+        assert b"\r\n" in bat.read_bytes(), f"{bat.name} needs Windows line endings; cmd misreads LF-only files"
     (target / "api_key.txt").write_text(key.strip() + "\n", encoding="utf-8")
     zip_path = target.with_suffix(".zip")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:

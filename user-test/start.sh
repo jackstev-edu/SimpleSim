@@ -18,6 +18,12 @@ if [ ! -x app/.venv/bin/python ]; then
   uv pip install --only-binary :all: --python app/.venv/bin/python -r requirements-test.txt  # wheels only: no compiler needed
 fi
 
+if [ ! -f app/.models-ready ]; then
+  echo "Step 2b/3: training the prediction models (one time, up to 10 minutes)..."
+  (cd app && .venv/bin/python -c "from src.models.datasets import FAMILY_DIRS; from src.models.gp import trained_gp; [trained_gp(f) for f in FAMILY_DIRS]")  # cached on disk, so the tasks don't wait for it
+  touch app/.models-ready
+fi
+
 if [ ! -s api_key.txt ]; then
   echo "api_key.txt is missing or empty."
   false
