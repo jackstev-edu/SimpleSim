@@ -1,0 +1,248 @@
+{
+ "schema_version": "0.2.0",
+ "spec": {
+  "schema_version": "0.2.0",
+  "bracket_family": "l_bracket_gusset_v1",
+  "objective": {
+   "metric": "mass_kg",
+   "direction": "minimize"
+  },
+  "constraints": [
+   {
+    "metric": "safety_factor",
+    "op": ">=",
+    "value": 2.0
+   }
+  ],
+  "parameters": [
+   {
+    "name": "thickness_mm",
+    "low_mm": 4.0,
+    "high_mm": 10.0
+   },
+   {
+    "name": "flange_length_mm",
+    "low_mm": 75.0,
+    "high_mm": 120.0
+   },
+   {
+    "name": "arm_width_mm",
+    "low_mm": 32.0,
+    "high_mm": 60.0
+   },
+   {
+    "name": "hole_diameter_mm",
+    "low_mm": 6.0,
+    "high_mm": 12.0
+   },
+   {
+    "name": "fillet_radius_mm",
+    "low_mm": 2.5,
+    "high_mm": 8.0
+   },
+   {
+    "name": "vertical_height_mm",
+    "low_mm": 50.0,
+    "high_mm": 90.0
+   },
+   {
+    "name": "gusset_thickness_mm",
+    "low_mm": 3.0,
+    "high_mm": 10.0
+   },
+   {
+    "name": "gusset_length_mm",
+    "low_mm": 12.0,
+    "high_mm": 35.0
+   }
+  ],
+  "load": {
+   "force_n": 600.0,
+   "angle_deg": -90.0
+  },
+  "material_key": "aluminum_6061",
+  "n_candidates": 2000,
+  "n_verify": 5,
+  "assumptions": [
+   "Load 600 N along -Y on the free-end face at max X (user).",
+   "Material Aluminum alloy 6061-T6 (user).",
+   "Read as the Gusseted L-bracket v1 (the file's family_code says so); the file's parameters also fit the Twin-gusset bracket T08.",
+   "Setup confirmed by the user."
+  ]
+ },
+ "baseline": {
+  "design_id": "baseline",
+  "design": {
+   "thickness_mm": 6.0,
+   "flange_length_mm": 80.0,
+   "arm_width_mm": 40.0,
+   "hole_diameter_mm": 8.0,
+   "fillet_radius_mm": 4.0,
+   "vertical_height_mm": 60.0,
+   "gusset_thickness_mm": 6.0,
+   "gusset_length_mm": 20.0
+  },
+  "source": "power_law_v1",
+  "mass_kg": 0.08975315250304977,
+  "max_stress_mpa": 305.60471336064256,
+  "max_disp_mm": 0.9674552014616308,
+  "safety_factor": 0.9031274320507413,
+  "feasible": false,
+  "violated": [
+   "safety_factor >= 2"
+  ]
+ },
+ "recommended": {
+  "design_id": "gp-0-00091",
+  "design": {
+   "thickness_mm": 9.807557139547878,
+   "flange_length_mm": 80.87531704867644,
+   "arm_width_mm": 33.19636034733862,
+   "hole_diameter_mm": 7.148845245292865,
+   "fillet_radius_mm": 7.12084889849877,
+   "vertical_height_mm": 57.301874006484425,
+   "gusset_thickness_mm": 8.144163696025746,
+   "gusset_length_mm": 30.923274952629306
+  },
+  "source": "power_law_v1",
+  "mass_kg": 0.12330677657394078,
+  "max_stress_mpa": 118.17557635059593,
+  "max_disp_mm": 0.20170406189759893,
+  "safety_factor": 2.3355079663938376,
+  "feasible": true,
+  "violated": []
+ },
+ "finalists": [
+  {
+   "design_id": "gp-0-00584",
+   "design": {
+    "thickness_mm": 8.415541599387854,
+    "flange_length_mm": 78.30452452287642,
+    "arm_width_mm": 34.88418541097335,
+    "hole_diameter_mm": 8.662950556879935,
+    "fillet_radius_mm": 4.962961714279913,
+    "vertical_height_mm": 57.85970795192651,
+    "gusset_thickness_mm": 7.1931123848427445,
+    "gusset_length_mm": 34.776694962583505
+   },
+   "source": "power_law_v1",
+   "mass_kg": 0.11237447079829184,
+   "max_stress_mpa": 144.38279794391843,
+   "max_disp_mm": 0.25146378554887205,
+   "safety_factor": 1.911585063666689,
+   "feasible": false,
+   "violated": [
+    "safety_factor >= 2"
+   ]
+  },
+  {
+   "design_id": "gp-0-00091",
+   "design": {
+    "thickness_mm": 9.807557139547878,
+    "flange_length_mm": 80.87531704867644,
+    "arm_width_mm": 33.19636034733862,
+    "hole_diameter_mm": 7.148845245292865,
+    "fillet_radius_mm": 7.12084889849877,
+    "vertical_height_mm": 57.301874006484425,
+    "gusset_thickness_mm": 8.144163696025746,
+    "gusset_length_mm": 30.923274952629306
+   },
+   "source": "power_law_v1",
+   "mass_kg": 0.12330677657394078,
+   "max_stress_mpa": 118.17557635059593,
+   "max_disp_mm": 0.20170406189759893,
+   "safety_factor": 2.3355079663938376,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "gp-0-00167",
+   "design": {
+    "thickness_mm": 9.178721225135906,
+    "flange_length_mm": 79.38373131978726,
+    "arm_width_mm": 39.71365506803503,
+    "hole_diameter_mm": 9.802144297820247,
+    "fillet_radius_mm": 3.145728201144943,
+    "vertical_height_mm": 53.44428365670413,
+    "gusset_thickness_mm": 4.4976772226633726,
+    "gusset_length_mm": 31.220878515028495
+   },
+   "source": "power_law_v1",
+   "mass_kg": 0.12623186545633377,
+   "max_stress_mpa": 126.52676084638317,
+   "max_disp_mm": 0.21346814309698575,
+   "safety_factor": 2.1813567197463715,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "gp-0-01071",
+   "design": {
+    "thickness_mm": 9.11175021351507,
+    "flange_length_mm": 82.96069890407153,
+    "arm_width_mm": 33.30152589127402,
+    "hole_diameter_mm": 6.135484452052562,
+    "fillet_radius_mm": 3.488685040214853,
+    "vertical_height_mm": 66.76103810119704,
+    "gusset_thickness_mm": 7.423312497441462,
+    "gusset_length_mm": 34.824039280550856
+   },
+   "source": "power_law_v1",
+   "mass_kg": 0.12712590940688848,
+   "max_stress_mpa": 139.13994329335955,
+   "max_disp_mm": 0.25319201520758966,
+   "safety_factor": 1.9836144349871392,
+   "feasible": false,
+   "violated": [
+    "safety_factor >= 2"
+   ]
+  },
+  {
+   "design_id": "gp-0-01719",
+   "design": {
+    "thickness_mm": 8.668044361690491,
+    "flange_length_mm": 76.61419393662055,
+    "arm_width_mm": 33.782777719330554,
+    "hole_diameter_mm": 9.152501832985095,
+    "fillet_radius_mm": 3.3688362774155256,
+    "vertical_height_mm": 84.18169704476759,
+    "gusset_thickness_mm": 8.987883542825267,
+    "gusset_length_mm": 29.027979922597464
+   },
+   "source": "power_law_v1",
+   "mass_kg": 0.12939273122269432,
+   "max_stress_mpa": 137.63685144488701,
+   "max_disp_mm": 0.24231560726131682,
+   "safety_factor": 2.0052769087827964,
+   "feasible": true,
+   "violated": []
+  }
+ ],
+ "binding_constraint": "safety_factor >= 2",
+ "sensitivities": {
+  "thickness_mm": -0.11804724681489709,
+  "flange_length_mm": 0.23864267525697677,
+  "arm_width_mm": 0.6718017387697519,
+  "hole_diameter_mm": 0.11885822994441794,
+  "fillet_radius_mm": 0.32344968115788814,
+  "vertical_height_mm": -0.14706865210518635,
+  "gusset_thickness_mm": 0.1288690565226751,
+  "gusset_length_mm": -0.17846767363409355
+ },
+ "explanation": "Recommended gp-0-00091: mass 0.123 kg (+37% vs baseline), safety factor 2.34, displacement 0.202 mm. Binding constraint: safety_factor >= 2. Verified with power_law_v1.",
+ "discovery_values": {
+  "thickness_mm": 9.807557139547878,
+  "flange_length_mm": 80.87531704867644,
+  "arm_width_mm": 33.19636034733862,
+  "hole_diameter_mm": 7.148845245292865,
+  "fillet_radius_mm": 7.12084889849877,
+  "vertical_height_mm": 57.301874006484425,
+  "gusset_thickness_mm": 8.144163696025746,
+  "gusset_length_mm": 30.923274952629306
+ },
+ "warnings": [
+  "GP on a power-law mean, trained on 2048 runs of l_bracket_gusset_v1; 90% bands widen away from the data",
+  "Finalists were checked with the fitted power law, not a real solver. Use the CalculiX engine (Role 1) for a real check.",
+  "Gusseted L-bracket v1: the GUI's beam equations describe the v0 L-bracket; the numbers above come from the l_bracket_gusset_v1 models and engine."
+ ]
+}

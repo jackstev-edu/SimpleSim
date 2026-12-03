@@ -1,0 +1,200 @@
+{
+ "schema_version": "0.2.0",
+ "spec": {
+  "schema_version": "0.2.0",
+  "bracket_family": "l_bracket_v0",
+  "objective": {
+   "metric": "max_disp_mm",
+   "direction": "minimize"
+  },
+  "constraints": [
+   {
+    "metric": "safety_factor",
+    "op": ">=",
+    "value": 1.5
+   }
+  ],
+  "parameters": [
+   {
+    "name": "thickness_mm",
+    "low_mm": 4.0,
+    "high_mm": 10.0
+   },
+   {
+    "name": "flange_length_mm",
+    "low_mm": 75.0,
+    "high_mm": 120.0
+   },
+   {
+    "name": "arm_width_mm",
+    "low_mm": 32.0,
+    "high_mm": 60.0
+   },
+   {
+    "name": "hole_diameter_mm",
+    "low_mm": 6.0,
+    "high_mm": 12.0
+   },
+   {
+    "name": "fillet_radius_mm",
+    "low_mm": 2.0,
+    "high_mm": 8.0
+   }
+  ],
+  "load": {
+   "force_n": 500.0,
+   "angle_deg": -90.0
+  },
+  "material_key": "structural_steel",
+  "n_candidates": 2000,
+  "n_verify": 5,
+  "assumptions": [
+   "Load 500 N along -Y on the free-end face at max X (user).",
+   "Material Structural steel (user).",
+   "Setup confirmed by the user."
+  ]
+ },
+ "baseline": {
+  "design_id": "baseline",
+  "design": {
+   "thickness_mm": 6.0,
+   "flange_length_mm": 80.0,
+   "arm_width_mm": 40.0,
+   "hole_diameter_mm": 8.0,
+   "fillet_radius_mm": 4.0
+  },
+  "source": "power_law_v0",
+  "mass_kg": 0.251166655403346,
+  "max_stress_mpa": 176.48376299856585,
+  "max_disp_mm": 0.4742262601732113,
+  "safety_factor": 1.4165609104902843,
+  "feasible": false,
+  "violated": [
+   "safety_factor >= 1.5"
+  ]
+ },
+ "recommended": {
+  "design_id": "gp-0-00279",
+  "design": {
+   "thickness_mm": 9.843906429114131,
+   "flange_length_mm": 77.48403906345635,
+   "arm_width_mm": 57.077332936387194,
+   "hole_diameter_mm": 6.519810391879324,
+   "fillet_radius_mm": 3.2992502371480796
+  },
+  "source": "power_law_v0",
+  "mass_kg": 0.561440404113183,
+  "max_stress_mpa": 48.796756805822255,
+  "max_disp_mm": 0.06505407733547194,
+  "safety_factor": 5.123291307961903,
+  "feasible": true,
+  "violated": []
+ },
+ "finalists": [
+  {
+   "design_id": "gp-0-00279",
+   "design": {
+    "thickness_mm": 9.843906429114131,
+    "flange_length_mm": 77.48403906345635,
+    "arm_width_mm": 57.077332936387194,
+    "hole_diameter_mm": 6.519810391879324,
+    "fillet_radius_mm": 3.2992502371480796
+   },
+   "source": "power_law_v0",
+   "mass_kg": 0.561440404113183,
+   "max_stress_mpa": 48.796756805822255,
+   "max_disp_mm": 0.06505407733547194,
+   "safety_factor": 5.123291307961903,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "gp-0-00706",
+   "design": {
+    "thickness_mm": 9.577069082361934,
+    "flange_length_mm": 76.2970618018032,
+    "arm_width_mm": 58.2940282635333,
+    "hole_diameter_mm": 9.189080442996817,
+    "fillet_radius_mm": 3.6856835837621693
+   },
+   "source": "power_law_v0",
+   "mass_kg": 0.5517042258703199,
+   "max_stress_mpa": 48.19044969993566,
+   "max_disp_mm": 0.06581419832763373,
+   "safety_factor": 5.187749887304616,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "gp-0-01395",
+   "design": {
+    "thickness_mm": 9.988404740398067,
+    "flange_length_mm": 77.66279344434675,
+    "arm_width_mm": 55.277334544463955,
+    "hole_diameter_mm": 6.82582878461093,
+    "fillet_radius_mm": 2.271466929656137
+   },
+   "source": "power_law_v0",
+   "mass_kg": 0.5509825778205133,
+   "max_stress_mpa": 53.04722104885568,
+   "max_disp_mm": 0.06704092274077893,
+   "safety_factor": 4.712782216617036,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "gp-0-01542",
+   "design": {
+    "thickness_mm": 9.902217649638494,
+    "flange_length_mm": 77.26432131947443,
+    "arm_width_mm": 53.33844494786569,
+    "hole_diameter_mm": 6.520995877205698,
+    "fillet_radius_mm": 4.328150595245332
+   },
+   "source": "power_law_v0",
+   "mass_kg": 0.5271464607754713,
+   "max_stress_mpa": 48.6433497073954,
+   "max_disp_mm": 0.0663535758062478,
+   "safety_factor": 5.139448691420848,
+   "feasible": true,
+   "violated": []
+  },
+  {
+   "design_id": "gp-0-01744",
+   "design": {
+    "thickness_mm": 9.331385399235714,
+    "flange_length_mm": 75.26841675469382,
+    "arm_width_mm": 56.43945716123893,
+    "hole_diameter_mm": 6.133617890629847,
+    "fillet_radius_mm": 6.076821294273684
+   },
+   "source": "power_law_v0",
+   "mass_kg": 0.5220040784838799,
+   "max_stress_mpa": 46.56163449500145,
+   "max_disp_mm": 0.06682469602960697,
+   "safety_factor": 5.369227320119923,
+   "feasible": true,
+   "violated": []
+  }
+ ],
+ "binding_constraint": "safety_factor >= 1.5",
+ "sensitivities": {
+  "thickness_mm": -0.5021796694268459,
+  "flange_length_mm": 0.08796740637603909,
+  "arm_width_mm": -0.27892995254410646,
+  "hole_diameter_mm": 0.43621173409869446,
+  "fillet_radius_mm": 0.38657798247940844
+ },
+ "explanation": "Recommended gp-0-00279: mass 0.561 kg (+124% vs baseline), safety factor 5.12, displacement 0.065 mm. Binding constraint: safety_factor >= 1.5. Verified with power_law_v0.",
+ "discovery_values": {
+  "thickness_mm": 9.843906429114131,
+  "flange_length_mm": 77.48403906345635,
+  "arm_width_mm": 57.077332936387194,
+  "hole_diameter_mm": 6.519810391879324,
+  "fillet_radius_mm": 3.2992502371480796
+ },
+ "warnings": [
+  "GP on a power-law mean, trained on 200 runs of l_bracket_v0; 90% bands widen away from the data",
+  "Finalists were checked with the fitted power law, not a real solver. Use the CalculiX engine (Role 1) for a real check."
+ ]
+}

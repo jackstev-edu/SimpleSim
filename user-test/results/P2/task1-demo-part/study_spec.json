@@ -1,0 +1,55 @@
+{
+ "schema_version": "0.2.0",
+ "bracket_family": "l_bracket_v0",
+ "objective": {
+  "metric": "max_disp_mm",
+  "direction": "minimize"
+ },
+ "constraints": [
+  {
+   "metric": "safety_factor",
+   "op": ">=",
+   "value": 2.0
+  }
+ ],
+ "parameters": [
+  {
+   "name": "thickness_mm",
+   "low_mm": 6.0,
+   "high_mm": 6.0
+  },
+  {
+   "name": "flange_length_mm",
+   "low_mm": 80.0,
+   "high_mm": 80.0
+  },
+  {
+   "name": "arm_width_mm",
+   "low_mm": 32.0,
+   "high_mm": 60.0
+  },
+  {
+   "name": "hole_diameter_mm",
+   "low_mm": 6.0,
+   "high_mm": 12.0
+  },
+  {
+   "name": "fillet_radius_mm",
+   "low_mm": 4.0,
+   "high_mm": 4.0
+  }
+ ],
+ "load": {
+  "force_n": 500.0,
+  "angle_deg": -90.0
+ },
+ "material_key": "structural_steel",
+ "n_candidates": 2000,
+ "n_verify": 5,
+ "assumptions": [
+  "Supports from the file (Fixed Support 1 (1 face)) are the back face at X = 0.",
+  "Load 500 N along -Y on the free-end face at max X (file).",
+  "Material Structural steel (file).",
+  "Setup confirmed by the user."
+ ]
+}
