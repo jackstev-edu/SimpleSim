@@ -62,6 +62,7 @@ Check the internet connection and start it again; it continues where it stopped.
 | Dataset | https://huggingface.co/datasets/jackstev/simplesim-bracket-fea |
 | Colab notebook | https://colab.research.google.com/github/jackstev-edu/SimpleSim/blob/main/notebooks/simplesim_surrogates.ipynb |
 | Submission summary | [SUBMISSION.md](SUBMISSION.md) |
+| Rubric self-check | [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) |
 
 ## For developers
 
