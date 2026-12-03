@@ -18,7 +18,8 @@ Self-score against the Functional Prototype Package rubric, with the evidence be
 - **Representative task.** Use demo L-bracket, confirm, Manual optimization, Optimize: 0.251 kg at safety factor 1.42 (fails the 1.5 limit) becomes 0.231 kg at 1.57. Checked through the API and by clicking through the page in headless Chromium with no page errors. The gusseted bracket and a STEP template were also searched.
 - **Chat with a real key.** Four turns (goal, which dimensions, confirm, result) gave the same 0.231 kg design for $0.002. Without a key the page says the chat is off and manual optimization still works.
 - **Error handling.** Each of these gets a plain sentence, not a crash: a 5000 N or negative load, a limit no design can meet, a `.txt` file, an STL, a corrupt `.dsco`, an empty upload, an unknown tool, malformed JSON, a missing key, a rejected key, a key with no credit. A failed model download falls back to training.
-- **Gaps.** Not hosted: Hugging Face asked for a paid plan for a Docker Space. Not run on a real Mac. The chat needs an OpenAI key that is not in the repo.
+- **Key prompt.** With no key, both launchers ask "Paste an OpenAI key to turn on the chat, or press Enter to skip:". Tested on Windows and in a Linux container: a pasted key is saved to the gitignored `openai_key.txt` and never shown or logged, Enter skips with the chat off, and a saved or environment key is not asked for again.
+- **Gaps.** Not hosted: Hugging Face asked for a paid plan for a Docker Space. Not run on a real Mac. The chat needs an OpenAI key that is not in the repo; the grader pastes one at the prompt.
 
 ## Models
 
@@ -52,7 +53,7 @@ Self-score against the Functional Prototype Package rubric, with the evidence be
 1. **Get the instructor's approval** for a local application, then replace `TODO(Jack): confirm instructor approval` in `SUBMISSION.md`. In the drafted email, change "about 15 minutes" to "about 5 minutes".
 2. **Open the Colab link and choose Runtime, Run all** once. It was executed locally in a clean environment but not on Colab itself.
 3. **Ask a teammate with a Mac** to double-click `Launch SimpleSim GUI.command`. It was tested on Linux, not on macOS.
-4. **Decide about the chat for graders.** If they should try it, send them a key privately with the `openai_key.txt` instructions. Do not commit a key.
+4. **Make sure graders have the OpenAI key.** The launcher asks them to paste it on first start. Do not commit a key.
 5. **Tell the team** that the two root launchers now set up their own environment (use `python launch_gui.py --engine ansys` in your own environment for ANSYS or CalculiX) and that the README was reorganized. The team agreement section is unchanged.
 6. **Paste `SUBMISSION.md` into Canvas** before Friday, December 4, 11:59 pm ET.
 
